@@ -1,8 +1,21 @@
 # ON TRAINING — Guía de despliegue a producción
 
+> **Actualización 2026-12-14 (noche):** esta guía detallada sigue válida como
+> referencia paso a paso, pero el estado vigente está en `docs/produccion.md` y
+> en el README. Cambios desde la v2: biblioteca honesta (498 ejercicios base
+> curados, 452 nombres distintos, 96 destacados, frente a 9.614 variantes
+> etiquetadas; 16 grupos, 22 equipamientos), demo interactiva etiquetada,
+> modo prueba TEST aislado sin envíos externos y traspaso de administrador con
+> código de un solo uso. Migraciones: instalación nueva =
+> `supabase/migrations/20261214_on_training.sql`; si ya se ejecutó la ruta v2
+> (init + v2 planes/pagos), ejecutar solo el delta
+> `20261214020000_on_training_v3_test_traspaso.sql`. Nunca ambas rutas.
+> **Supabase sigue sin conectar y ningún SQL se ha ejecutado contra un
+> PostgreSQL real.**
+
 Guía paso a paso para poner la plataforma ON TRAINING en producción real con Supabase (base de datos, autenticación y almacenamiento) y un frontend desplegado en Vercel o equivalente.
 
-> Alcance actual (v2, 2026-12-14): web pública con planes y precios reales de Oscar (asesoría 1:1: 70 €/1 mes · 180 €/3 meses · 350 €/6 meses · 500 €/1 año), biblioteca de 9.614 ejercicios, calculadoras, formulario de captación, área privada de clientes (sesiones, nutrición, progreso, check-ins, mensajes, pagos) y panel administrativo completo. El cobro es por **transferencia bancaria o efectivo** con registro manual de pagos en el panel; **no hay pasarela de pago online** ni app móvil.
+> Alcance actual (v2, 2026-12-14): web pública con planes y precios reales de Oscar (asesoría 1:1: 70 €/1 mes · 180 €/3 meses · 350 €/6 meses · 500 €/1 año), biblioteca honesta de 498 ejercicios base y 9.614 variantes etiquetadas, calculadoras, formulario de captación, área privada de clientes (sesiones, nutrición, progreso, check-ins, mensajes, pagos) y panel administrativo completo. El cobro es por **transferencia bancaria o efectivo** con registro manual de pagos en el panel; **no hay pasarela de pago online** ni app móvil.
 
 ---
 

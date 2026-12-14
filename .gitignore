@@ -1,0 +1,23 @@
+# Secretos y entorno
+.env
+.env.*
+!.env.example
+
+# Datos de la app (nunca subir la base de datos ni fotos de clientes)
+app.db
+app.db-*
+blobs/
+*.sqlite
+*.sqlite3
+
+# Build y dependencias
+node_modules/
+.space-build/
+client/dist/
+client/dist-cvm/
+server/dist/
+audits/
+.harness/
+
+# Sistema
+.DS_Store

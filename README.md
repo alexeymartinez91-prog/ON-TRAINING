@@ -1,63 +1,113 @@
 # ON TRAINING
 
-Web oficial de **ON TRAINING**, la marca de asesoramiento deportivo online personalizado 1:1 de Óscar ([@oscar89_fit](https://www.instagram.com/oscar89_fit/)).
+## Qué hay en este repositorio
 
-**ENTRENAMIENTO · NUTRICIÓN · RESULTADOS**
+- Rama `main`: web pública estática premium de ON TRAINING publicada en
+  GitHub Pages (`index.html`, `assets/`, `404.html`, `robots.txt`,
+  `sitemap.xml`).
+- Rama `on-training-artefacto-fullstack`: código fuente y paquete de
+  producción de la plataforma fullstack (este README, `client/`, `server/`,
+  `drizzle/`, `supabase/` y `docs/`).
 
-🌐 **Web pública:** https://alexeymartinez91-prog.github.io/ON-TRAINING/
+La web estática de `main` no se sustituye por este snapshot: GitHub Pages
+sigue sirviendo `index.html`. La plataforma fullstack necesita servidor y base
+de datos, así que no funciona como página estática de GitHub Pages.
 
-## Servicio y precios oficiales
+## Plataforma fullstack
 
-Asesoría online personalizada 1:1 (entrenamiento + nutrición + seguimiento):
+Plataforma completa de asesoría online 1:1 de Oscar (entrenamiento, nutrición y
+seguimiento): web pública premium, formulario de solicitud con código OT, área
+privada de clientes y panel de administración.
 
-| Plan | Precio | Precio/mes |
-|---|---|---|
-| 1 mes | 70 € | 70,00 € |
-| 3 meses | 180 € | 60,00 € |
-| 6 meses | 350 € | 58,33 € |
-| 12 meses | 500 € | 41,67 € |
+> **Importante:** es una aplicación **fullstack con base de datos y cuentas**.
+> GitHub guarda el código fuente y el paquete de producción; la app **no puede
+> funcionar como página estática de GitHub Pages**. Para publicarla en un dominio
+> propio hay que desplegar el servidor y conectar Supabase (ver
+> `docs/produccion.md`). Supabase **todavía no está conectado** y el SQL de
+> `supabase/` **no se ha ejecutado contra un PostgreSQL real**.
 
-Pago por **transferencia bancaria o efectivo**. Sin suscripción automática.
+## Qué incluye
 
-## Qué contiene la web
+- **Web pública**: hero con planes reales (70 €/1 mes, 180 €/3 meses, 350 €/6
+  meses, 500 €/1 año), pago por transferencia bancaria o efectivo (sin pasarela
+  online), demo interactiva etiquetada, metodología, FAQ, herramientas
+  (1RM, calorías/macros, RIR/RPE) y páginas legales editables.
+- **Biblioteca de ejercicios honesta**: 498 ejercicios base curados en 16 grupos
+  musculares (452 nombres distintos, 96 destacados) con ficha completa
+  (músculos principales/secundarios, articulaciones, técnica paso a paso,
+  errores comunes, alternativas, series/reps/descanso) y 9.614 variantes de
+  equipamiento/agarre/ejecución etiquetadas como variantes. 22 equipamientos.
+  Búsqueda, filtros y paginación en servidor.
+- **Solicitud de asesoría** en 4 pasos con plan preseleccionado, validación en
+  servidor, antispam y código OT de confirmación.
+- **Panel de Oscar**: dashboard con ingresos por mes, solicitudes, conversión a
+  cliente, pagos manuales y renovaciones, constructor de planes
+  (reordenar, duplicar días, plantillas), nutrición con macros, check-ins,
+  mensajes internos, servicios/precios, ejercicios, testimonios autorizados y
+  contenido/legal editable.
+- **Área privada del cliente**: plan por días, registro de sesiones y series
+  con 1RM estimado, nutrición con adherencia, progreso con medidas y foto
+  privada, check-ins, mensajes, plan/pagos e IBAN solo con sesión.
+- **Modo prueba TEST aislado**: solicitud TEST o escenario completo etiquetado,
+  notificaciones solo internas (sin email/WhatsApp/Instagram) y limpieza total
+  de datos TEST con un botón. Borrado completo de cliente en cascada.
+- **Traspaso de administrador**: código de un solo uso para que Oscar active su
+  cuenta con su propio email y contraseña, sin compartir contraseñas.
+- **Seguridad**: contraseñas con hash PBKDF2, sesiones con token hasheado,
+  roles validados en servidor; cada cliente solo ve sus datos.
 
-- **Inicio** con identidad ON TRAINING y llamada a contratar.
-- **Sobre Óscar**: presentación, filosofía y forma de trabajar.
-- **Asesoría online**: qué incluye el servicio 1:1.
-- **Planes y precios** con selección interactiva de plan.
-- **Metodología** en 5 pasos.
-- **Calculadoras gratuitas**: 1RM estimado y calorías/macros orientativos.
-- **Preguntas frecuentes** con acordeón.
-- **Contacto**: formulario de solicitud en 3 pasos que genera el código de cliente (OT-XXXXXX) y prepara el mensaje para enviar por Instagram.
-- **Área de clientes**: panel personal en el dispositivo del cliente (registro de peso/medidas/sesiones con gráfica, check-in semanal para enviar a Óscar y exportación de datos). Los datos se guardan solo en el navegador del cliente.
-
-## Estructura del proyecto
+## Estructura
 
 ```
-index.html                  Página principal (todas las secciones)
-404.html                    Página de error personalizada
-assets/css/main.css         Estilos (identidad negro/carbón/amarillo)
-assets/js/main.js           Interacción: planes, calculadoras, FAQ, formulario
-assets/js/client-area.js    Área de clientes (panel local)
-robots.txt / sitemap.xml    SEO básico
-docs/                       Guía de despliegue a producción (backend)
-supabase/                   Migraciones del backend de producción
-.env.example                Plantilla de variables de entorno del backend
+client/src/        React + TypeScript (App, Public, Showcase/demo+biblioteca base,
+                   ClientArea, Admin, ui, theme)
+server/src/        Acciones del servidor (actions.ts), esquema (schema.ts),
+                   catálogo de ejercicios base y variantes (catalog.ts)
+drizzle/           Migraciones SQLite de la app (0001–0005)
+supabase/          Migración PostgreSQL/Supabase para producción (sin ejecutar)
+docs/produccion.md Guía de despliegue a producción
+.env.example       Variables de entorno (sin secretos)
 ```
 
-## Publicación
+## Ejecución
 
-La web se publica con **GitHub Pages** desde la rama `main` (carpeta raíz). Al subir cambios a `main`, la URL pública se actualiza automáticamente.
+Esta versión corre dentro del entorno de Muse (artefacto web fullstack):
+cliente React + acciones de servidor tipadas + base de datos propia. No incluye
+la base de datos (`app.db`), ni secretos, ni datos de clientes: el repositorio
+solo lleva código fuente y documentación.
 
-## Backend de producción (fase siguiente)
+El snapshot de GitHub es texto UTF-8 (código `client/`, `server/`, `drizzle/`,
+configuración y documentación). Las imágenes binarias (`client/src/assets/`:
+logo y fotos) no viajan en el push de texto y hay que subirlas con un clon git
+normal; el SDK `@hatch/space-sdk` tampoco está en npm. Por eso el repositorio
+es el código fuente completo de referencia y el paquete de producción, no un
+`bun install && bun run build` autónomo fuera de Muse todavía.
 
-Las carpetas `docs/` y `supabase/` contienen el paquete de producción para conectar un backend real (Supabase: PostgreSQL + Auth + Storage con RLS) con cuentas de cliente y panel de administración multi-dispositivo. Guía paso a paso en `docs/guia-despliegue-produccion.md`. La web actual funciona sin backend: el área de clientes guarda los datos en el navegador de cada cliente.
+Para producción fuera de Muse: seguir `docs/produccion.md` (Supabase Auth +
+Postgres con RLS + Storage privado + despliegue con HTTPS).
 
-## Datos pendientes del titular
+## Verificación del flujo (2026-12-14)
 
-- Datos para el aviso legal completo (titular, NIF, dirección) y email de contacto.
-- Foto profesional de Óscar para la sección «Sobre Óscar» (ahora se usa su identidad de marca).
-- Testimonios de clientes con autorización por escrito (no se publican testimonios sin permiso).
-- Dominio propio (opcional) y cuenta de administrador del backend a su nombre.
+Probado de punta a punta en un entorno aislado con base de datos nueva
+(migraciones `drizzle/0001–0005` + acciones reales del servidor): solicitud
+pública con código OT, configuración de administrador, solicitud TEST,
+conversión a cliente, pago manual por transferencia, plan, login del cliente,
+sesión, serie con RPE, progreso, check-in, mensaje, cumplimiento de nutrición,
+escenario TEST completo, limpieza TEST (el login del cliente TEST deja de
+funcionar) y traspaso de administrador (código de un solo uso, sesión anterior
+invalidada, código no reutilizable). En la base de datos nueva la biblioteca
+siembra 9.600 variantes (600 × 16 grupos); en la app viva son 9.614 porque se
+conservan 14 ejercicios de la v1.
 
-Sin titulaciones, testimonios ni resultados inventados: todo el contenido refleja el servicio y los precios reales confirmados por Óscar.
+No probado en vivo con la cuenta de administrador actual: su contraseña la
+creó quien hizo la configuración inicial y no se conoce fuera de esa persona
+(no se fuerza ni se pide por chat). El camino seguro está en la propia web:
+«Acceso» → entrar como administrador → «Modo prueba TEST» → crear escenario →
+entrar como cliente TEST → volver y «Limpiar datos TEST»; y «Cuenta y
+traspaso» para que Oscar active su cuenta con su propio email y contraseña.
+
+## Datos pendientes de Oscar
+
+Foto, titulaciones (no se inventa ninguna), testimonios autorizados, datos
+legales (nombre, NIF, dirección), IBAN, email de contacto y su cuenta de
+administrador definitiva (traspaso con código desde el panel).
