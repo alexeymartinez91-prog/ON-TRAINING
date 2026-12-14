@@ -30,12 +30,14 @@
   burger.addEventListener("click", function () {
     var open = mobileNav.classList.toggle("open");
     burger.classList.toggle("open", open);
+    document.body.classList.toggle("menu-open", open);
     burger.setAttribute("aria-expanded", open ? "true" : "false");
   });
   $$("a", mobileNav).forEach(function (a) {
     a.addEventListener("click", function () {
       mobileNav.classList.remove("open");
       burger.classList.remove("open");
+      document.body.classList.remove("menu-open");
       burger.setAttribute("aria-expanded", "false");
     });
   });
@@ -155,7 +157,7 @@
     current = n;
     steps.forEach(function (s) { s.classList.toggle("active", parseInt(s.getAttribute("data-step"), 10) === n); });
     progress.forEach(function (p, i) { p.classList.toggle("done", i < Math.min(n, 3)); });
-    prevBtn.style.visibility = n > 1 && n < 4 ? "visible" : "hidden";
+    prevBtn.style.display = n > 1 && n < 4 ? "" : "none";
     nextBtn.textContent = n === 3 ? "Preparar mi solicitud" : "Continuar";
     nav.style.display = n === 4 ? "none" : "flex";
     formError.classList.remove("show");
