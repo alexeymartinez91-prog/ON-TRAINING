@@ -2,7 +2,7 @@
 
 Guía paso a paso para poner la plataforma ON TRAINING en producción real con Supabase (base de datos, autenticación y almacenamiento) y un frontend desplegado en Vercel o equivalente.
 
-> Alcance de esta v1: web pública, formulario de captación, área privada de clientes y panel administrativo. **No incluye pagos online**, suscripciones, mensajería privada ni app móvil. Esas funciones quedan preparadas en la arquitectura, pero no están implementadas.
+> Alcance actual (v2, 2026-12-14): web pública con planes y precios reales de Oscar (asesoría 1:1: 70 €/1 mes · 180 €/3 meses · 350 €/6 meses · 500 €/1 año), biblioteca de 9.614 ejercicios, calculadoras, formulario de captación, área privada de clientes (sesiones, nutrición, progreso, check-ins, mensajes, pagos) y panel administrativo completo. El cobro es por **transferencia bancaria o efectivo** con registro manual de pagos en el panel; **no hay pasarela de pago online** ni app móvil.
 
 ---
 
@@ -19,8 +19,8 @@ Guía paso a paso para poner la plataforma ON TRAINING en producción real con S
 ## 2. Ejecutar las migraciones
 
 1. Abre **SQL Editor** en el panel de Supabase.
-2. Pega el contenido completo de `supabase-migrations.sql` y pulsa **Run**.
-3. Comprueba en **Table Editor** que existen las tablas: `profiles`, `clients`, `services`, `consultation_requests`, `exercises`, `training_plans`, `training_plan_items`, `workout_sessions`, `nutrition_plans`, `progress_records`, `check_ins`, `testimonials`, `notifications`.
+2. Pega el contenido de `supabase/migrations/20261214000000_on_training_init.sql` y pulsa **Run**; después repite con `supabase/migrations/20261214010000_on_training_v2_planes_pagos.sql` (planes/precios reales, pagos, check-ins, mensajes, fotos, plantillas y registros).
+3. Comprueba en **Table Editor** que existen las tablas: `profiles`, `clients`, `services`, `consultation_requests`, `exercises`, `training_plans`, `training_plan_items`, `plan_templates`, `workout_sessions`, `exercise_logs`, `nutrition_plans`, `nutrition_logs`, `progress_records`, `check_ins`, `messages`, `payments`, `testimonials`, `notifications`, `site_content`, `password_resets`.
 4. Comprueba en **Authentication → Policies** (o en cada tabla) que **RLS está activado** en todas.
 5. Comprueba en **Storage** que existe el bucket privado `client-progress`.
 
@@ -140,8 +140,8 @@ Sin estos datos la web no debe salir a producción, porque las páginas legales 
 
 ## 12. Qué queda fuera de esta v1 (honestidad de alcance)
 
-- **Pagos online y suscripciones**: no implementados. El cobro se gestiona fuera de la plataforma hasta una v2 con Stripe.
-- **Mensajería privada** entrenador–cliente: no implementada (la comunicación sigue por email/WhatsApp).
+- **Pasarela de pago online**: no implementada por decisión de Oscar; el cobro es por transferencia o efectivo y se registra manualmente en el panel (tabla `payments`). Stripe sería una fase posterior si Oscar lo pide.
+- **Mensajería privada** entrenador–cliente: implementada dentro de la plataforma (tabla `messages`); no envía emails ni push por sí sola.
 - **Notificaciones automáticas por email/push**: la tabla `notifications` existe para avisos internos; el envío de emails requiere conectar un proveedor (Resend/Postmark) en una fase posterior.
 - **Calendario de revisiones con reservas**: las revisiones se programan como `check_ins` con fecha, sin sistema de reserva de huecos.
 - **Aplicación móvil nativa**: la web es responsive y puede instalarse como PWA si se decide; no hay app en tiendas.
@@ -156,7 +156,7 @@ Sin estos datos la web no debe salir a producción, porque las páginas legales 
 - [ ] Variables de entorno en producción sin claves secretas en el frontend
 - [ ] Dominio conectado con HTTPS y `NEXT_PUBLIC_SITE_URL` actualizado
 - [ ] Aviso legal, privacidad y cookies completados con los datos reales de Oscar
-- [ ] Servicios revisados y activados por Oscar (nacen desactivados)
+- [ ] Planes y precios revisados por Oscar (70/180/350/500 €) e IBAN rellenado en el panel
 - [ ] Testimonios solo con autorización escrita
 - [ ] Prueba de aislamiento: un cliente de prueba no puede ver datos de otro
 - [ ] Copia de seguridad inicial realizada tras el lanzamiento
