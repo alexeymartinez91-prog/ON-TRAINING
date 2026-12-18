@@ -104,7 +104,7 @@
     var box = $("#clientRequestedCheckin");
     if (!box || !session) return;
     var result = await supabaseClient.from("on_training_checkin_requests")
-      .select("title,instructions,requested_items,due_date")
+      .select("id,title,instructions,requested_items,due_date")
       .eq("client_user_id", session.user.id).eq("is_active", true).maybeSingle();
     box.innerHTML = "";
     var heading = document.createElement("b");
@@ -120,7 +120,7 @@
     var req = result.data;
     var title = document.createElement("p");
     title.style.fontWeight = "700";
-    title.textContent = req.title || "Seguimiento personalizado";
+    title.textContent = req.title || "Solicitud de Óscar";
     box.appendChild(title);
     if (req.instructions) {
       var instructions = document.createElement("p");
@@ -140,8 +140,62 @@
       due.textContent = "Fecha límite: " + fmtDate(req.due_date);
       box.appendChild(due);
     }
+    var form = document.createElement("div");
+    form.style.marginTop = "14px";
+    form.innerHTML = "<div class='field'><label for='requestReplyMessage'>Mensaje para Óscar (opcional)</label><textarea id='requestReplyMessage' rows='3' placeholder='Escribe aquí tu respuesta o cualquier aclaración.'></textarea></div>" +
+      "<div class='field'><label for='requestReplyFiles'>Adjuntar fotos, vídeos o documentos</label><input id='requestReplyFiles' type='file' accept='image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,application/pdf' multiple><p class='empty-note' style='margin-top:6px'>Hasta 6 archivos; máximo 25 MB cada uno. Solo tú y Óscar podréis acceder.</p></div>" +
+      "<label class='checkline'><input id='requestReplyConsent' type='checkbox'><span>Autorizo compartir estos archivos con Óscar exclusivamente para mi seguimiento deportivo.</span></label>" +
+      "<button class='btn btn-yellow btn-sm' id='sendRequestReplyBtn' type='button'>Enviar respuesta a Óscar</button><p class='empty-note' id='requestReplyStatus' role='status'></p>";
+    box.appendChild(form);
+    $("#sendRequestReplyBtn", form).addEventListener("click", function () { submitRequestResponse(req.id, form); });
   }
 
+  async function submitRequestResponse(requestId, form) {
+    if (!session) return;
+    var message = ($("#requestReplyMessage", form).value || "").trim();
+    var fileInput = $("#requestReplyFiles", form);
+    var files = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
+    var status = $("#requestReplyStatus", form);
+    var button = $("#sendRequestReplyBtn", form);
+    var allowed = ["image/jpeg","image/png","image/webp","image/heic","video/mp4","video/quicktime","application/pdf"];
+    if (!message && !files.length) { status.textContent = "Escribe un mensaje o adjunta al menos un archivo."; return; }
+    if (files.length > 6) { status.textContent = "Puedes adjuntar un máximo de 6 archivos."; return; }
+    if (files.some(function (f) { return allowed.indexOf(f.type) === -1 || f.size > 26214400; })) {
+      status.textContent = "Formatos admitidos: JPG, PNG, WEBP, HEIC, MP4, MOV o PDF; máximo 25 MB cada uno."; return;
+    }
+    if (files.length && !$("#requestReplyConsent", form).checked) {
+      status.textContent = "Confirma el permiso de uso privado antes de adjuntar archivos."; return;
+    }
+    button.disabled = true;
+    button.textContent = "Enviando…";
+    var saved = await supabaseClient.from("on_training_request_responses")
+      .insert({ request_id: requestId, client_user_id: session.user.id, message: message })
+      .select("id").single();
+    if (saved.error) {
+      status.textContent = "No se pudo enviar la respuesta: " + saved.error.message;
+      button.disabled = false; button.textContent = "Enviar respuesta a Óscar"; return;
+    }
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
+      var safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100);
+      var path = session.user.id + "/requests/" + requestId + "/" + saved.data.id + "/" + Date.now() + "-" + i + "-" + safeName;
+      var upload = await supabaseClient.storage.from("client-progress").upload(path, file, { upsert: false, contentType: file.type });
+      if (upload.error) {
+        status.textContent = "La respuesta se guardó, pero falló la subida de " + file.name + ": " + upload.error.message;
+        button.disabled = false; button.textContent = "Reintentar envío"; return;
+      }
+      var meta = await supabaseClient.from("on_training_request_response_files").insert({
+        response_id: saved.data.id, client_user_id: session.user.id, storage_path: path,
+        file_name: file.name, mime_type: file.type, size_bytes: file.size
+      });
+      if (meta.error) {
+        status.textContent = "El archivo se subió, pero no se pudo registrar: " + meta.error.message;
+        button.disabled = false; button.textContent = "Reintentar envío"; return;
+      }
+    }
+    toast("Respuesta enviada a Óscar" + (files.length ? " con " + files.length + " archivo(s)." : "."));
+    await renderRequestedCheckin();
+  }
   async function renderDash() {
     if (!session || !profile) return;
     loginBox.style.display = "none";
