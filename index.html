@@ -493,6 +493,9 @@
               <ul class="progress-list" id="progressList"></ul>
             </div>
             <div class="dash-panel">
+              <div id="clientRequestedCheckin" style="padding:12px;margin-bottom:16px;border:1px solid var(--line);border-radius:12px">
+                <b>Indicaciones de Óscar</b><p class="empty-note">Cargando tus indicaciones…</p>
+              </div>
               <h4>Check-in semanal</h4>
               <div class="field"><label>¿Cómo ha ido tu semana?</label>
                 <div class="chip-group" data-chips="checkinSensacion">
@@ -551,6 +554,14 @@
           <div id="otAdminClients"><p class="empty-note">Cargando clientes…</p></div>
           <h4 style="margin-top:26px">Avisos internos</h4>
           <div id="otAdminNotifications"><p class="empty-note">Cargando avisos…</p></div>
+          <h4 style="margin-top:26px">Solicitar seguimiento personalizado</h4>
+          <div class="field"><label for="otAdminRequestClient">Cliente</label><select id="otAdminRequestClient"><option value="">Selecciona un cliente</option></select></div>
+          <div class="field"><label for="otAdminRequestTitle">Título de la solicitud</label><input id="otAdminRequestTitle" type="text" maxlength="120" placeholder="Ej. Check-in de esta semana"></div>
+          <div class="field"><label for="otAdminRequestInstructions">Indicaciones para el cliente</label><textarea id="otAdminRequestInstructions" rows="2" placeholder="Explica qué debe enviar y cómo hacerlo."></textarea></div>
+          <div class="field"><label for="otAdminRequestItems">Datos o archivos que solicitas (uno por línea)</label><textarea id="otAdminRequestItems" rows="4" placeholder="Foto frontal\nFoto de perfil\nFoto de espalda\nMedidas de cintura y cadera"></textarea></div>
+          <div class="field"><label for="otAdminRequestDue">Fecha límite (opcional)</label><input id="otAdminRequestDue" type="date"></div>
+          <button class="btn btn-yellow btn-sm" type="button" id="otAdminRequestSave">Guardar solicitud para el cliente</button>
+          <div id="otAdminRequests"><p class="empty-note">No hay solicitudes cargadas.</p></div>
           <h4 style="margin-top:26px">Últimos check-ins y archivos</h4>
           <div id="otAdminCheckinList"><p class="empty-note">Cargando check-ins…</p></div>
         </div>
