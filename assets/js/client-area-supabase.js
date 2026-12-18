@@ -184,8 +184,34 @@
     var result = await supabaseClient.from("on_training_weekly_checkins").insert({
       client_user_id: session.user.id, checkin_date: todayISO(),
       feeling: feeling, compliance_percent: compliance ? Number(compliance) : null, notes: notes
-    });
+    }).select("id").single();
     if (result.error) { toast("No se pudo guardar el check-in: " + result.error.message); return; }
+
+    var fileInput = $("#checkinFiles");
+    var files = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
+    if (files.length > 6) { toast("El seguimiento se guardó, pero solo se permiten 6 archivos por envío."); return; }
+    var allowed = ["image/jpeg","image/png","image/webp","image/heic","video/mp4","video/quicktime","application/pdf"];
+    var uploaded = [];
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
+      if (allowed.indexOf(file.type) === -1 || file.size > 26214400) {
+        toast("El seguimiento se guardó. Revisa los archivos: formatos no admitidos o más de 25 MB.");
+        return;
+      }
+      var safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100);
+      var path = session.user.id + "/" + result.data.id + "/" + Date.now() + "-" + i + "-" + safeName;
+      var upload = await supabaseClient.storage.from("client-progress").upload(path, file, {
+        upsert: false, contentType: file.type
+      });
+      if (upload.error) { toast("El check-in se guardó, pero falló la subida de " + file.name + ": " + upload.error.message); return; }
+      var meta = await supabaseClient.from("on_training_checkin_files").insert({
+        checkin_id: result.data.id, client_user_id: session.user.id, storage_path: path,
+        file_name: file.name, mime_type: file.type, size_bytes: file.size
+      });
+      if (meta.error) { toast("El check-in se guardó, pero no se pudo registrar un archivo: " + meta.error.message); return; }
+      uploaded.push(file.name);
+    }
+    if (fileInput) fileInput.value = "";
     var last = (await fetchProgress()).slice(-1)[0];
     var message = "Check-in semanal ON TRAINING\nCliente: " + profile.full_name + (profile.client_code ? " (" + profile.client_code + ")" : "") +
       "\nPlan: " + profile.plan + " meses" +
@@ -195,9 +221,9 @@
       (notes ? "\nNota: " + notes : "");
     try {
       await navigator.clipboard.writeText(message);
-      toast("Check-in guardado y copiado. Se abre Instagram para enviárselo a Óscar.");
+      toast("Seguimiento guardado" + (uploaded.length ? " con " + uploaded.length + " archivo(s)" : "") + ". Se abre Instagram para avisar a Óscar.");
       window.open("https://ig.me/m/oscar89_fit", "_blank", "noopener");
-    } catch (e) { toast("Check-in guardado. No se pudo copiar automáticamente."); }
+    } catch (e) { toast("Seguimiento guardado. No se pudo copiar automáticamente; Óscar lo verá en su panel."); }
   });
 
   $("#exportBtn").addEventListener("click", async function () {
