@@ -178,13 +178,21 @@
     var email = ($("#loginEmail").value || "").trim();
     var password = $("#loginPassword").value;
     var code = ($("#loginCode").value || "").trim().toUpperCase();
-    if (!email || !password || !code) { showError("Introduce tu email, contraseña y código de cliente."); return; }
+    if (!email || !password) { showError("Introduce tu email y contraseña."); return; }
     loginBtn.disabled = true;
     loginBtn.textContent = "Comprobando acceso…";
     try {
       var auth = await supabaseClient.auth.signInWithPassword({ email: email, password: password });
       if (auth.error) throw auth.error;
       session = auth.data.session;
+      var account = await supabaseClient.from("profiles").select("role").eq("id", auth.data.user.id).maybeSingle();
+      if (!account.error && account.data && account.data.role === "admin") {
+        if (loginBox) loginBox.style.display = "none";
+        if (dash) dash.style.display = "none";
+        if (statusEl) statusEl.textContent = "Sesión de administrador activa.";
+        return;
+      }
+      if (!code) throw new Error("Introduce también tu código de cliente.");
       profile = await loadProfile(auth.data.user, code);
       if (profile.status !== "active") throw new Error("Tu acceso está pausado o finalizado. Contacta con Óscar.");
       await renderDash();
@@ -291,6 +299,13 @@
     if (auth.data && auth.data.session) {
       session = auth.data.session;
       try {
+        var account = await supabaseClient.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+        if (!account.error && account.data && account.data.role === "admin") {
+          if (loginBox) loginBox.style.display = "none";
+          if (dash) dash.style.display = "none";
+          if (statusEl) statusEl.textContent = "Sesión de administrador activa.";
+          return;
+        }
         profile = await loadProfile(session.user);
         if (profile.status === "active") await renderDash();
         else await supabaseClient.auth.signOut();
