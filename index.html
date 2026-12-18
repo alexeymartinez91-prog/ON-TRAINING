@@ -504,8 +504,13 @@
               </div>
               <div class="field"><label for="cCumplimiento">Cumplimiento del plan (%)</label><input id="cCumplimiento" type="number" min="0" max="100" placeholder="Ej. 85" inputmode="numeric"></div>
               <div class="field"><label for="cNota">Nota para Óscar</label><textarea id="cNota" rows="3" placeholder="Ej.: Esta semana subí 2,5 kg en sentadilla y dormí peor el jueves."></textarea></div>
+              <div class="field">
+                <label for="checkinFiles">Fotos, vídeos o documentos para Óscar</label>
+                <input id="checkinFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,application/pdf" multiple>
+                <p class="empty-note" style="margin-top:6px">Puedes adjuntar hasta 6 archivos (máx. 25 MB cada uno). Solo tú y Óscar podréis acceder a ellos.</p>
+              </div>
               <div style="display:grid;gap:10px">
-                <button class="btn btn-yellow btn-sm" type="button" id="sendCheckinBtn">Preparar y enviar check-in por Instagram</button>
+                <button class="btn btn-yellow btn-sm" type="button" id="sendCheckinBtn">Enviar seguimiento a Óscar</button>
                 <button class="btn btn-ghost btn-sm" type="button" id="exportBtn">Descargar mis datos (JSON)</button>
               </div>
               <div class="privacy-note">
@@ -543,7 +548,9 @@
           <p id="otAdminMessage" class="form-error" role="status"></p>
           <h4 style="margin-top:26px">Clientes</h4>
           <div id="otAdminClients"><p class="empty-note">Cargando clientes…</p></div>
-          <h4 style="margin-top:26px">Últimos check-ins</h4>
+          <h4 style="margin-top:26px">Avisos internos</h4>
+          <div id="otAdminNotifications"><p class="empty-note">Cargando avisos…</p></div>
+          <h4 style="margin-top:26px">Últimos check-ins y archivos</h4>
           <div id="otAdminCheckinList"><p class="empty-note">Cargando check-ins…</p></div>
         </div>
         </div>
