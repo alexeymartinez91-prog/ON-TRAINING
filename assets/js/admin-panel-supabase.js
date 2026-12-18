@@ -143,4 +143,9 @@
   db.auth.getSession().then(function (r) {
     if (r.data && r.data.session) checkAdmin(r.data.session.user);
   });
+  window.setInterval(function () {
+    if (currentUser && panel.style.display !== "none") {
+      refresh().catch(function (e) { msg(e.message || "No se pudieron actualizar los avisos.", true); });
+    }
+  }, 45000);
 })();
