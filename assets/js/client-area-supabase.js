@@ -181,23 +181,25 @@
     var feeling = (window.otChips && window.otChips.checkinSensacion) || "";
     var compliance = $("#cCumplimiento").value.trim();
     var notes = $("#cNota").value.trim();
-    var result = await supabaseClient.from("on_training_weekly_checkins").insert({
-      client_user_id: session.user.id, checkin_date: todayISO(),
-      feeling: feeling, compliance_percent: compliance ? Number(compliance) : null, notes: notes
-    }).select("id").single();
-    if (result.error) { toast("No se pudo guardar el check-in: " + result.error.message); return; }
-
     var fileInput = $("#checkinFiles");
     var files = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
-    if (files.length > 6) { toast("El seguimiento se guardó, pero solo se permiten 6 archivos por envío."); return; }
+    if (files.length > 6) { toast("Puedes adjuntar un máximo de 6 archivos."); return; }
     var allowed = ["image/jpeg","image/png","image/webp","image/heic","video/mp4","video/quicktime","application/pdf"];
+    if (files.some(function (f) { return allowed.indexOf(f.type) === -1 || f.size > 26214400; })) {
+      toast("Revisa los archivos: formatos admitidos JPG, PNG, WEBP, HEIC, MP4, MOV o PDF; máximo 25 MB cada uno."); return;
+    }
+    if (files.length && !$("#checkinPrivacyConsent").checked) {
+      toast("Confirma el permiso de uso privado antes de adjuntar archivos."); return;
+    }
+    var result = await supabaseClient.from("on_training_weekly_checkins").insert({
+      client_user_id: session.user.id, checkin_date: todayISO(),
+      feeling: feeling, compliance_percent: compliance ? Number(compliance) : null, notes: notes,
+      attachment_consent: files.length > 0
+    }).select("id").single();
+    if (result.error) { toast("No se pudo guardar el check-in: " + result.error.message); return; }
     var uploaded = [];
     for (var i = 0; i < files.length; i++) {
       var file = files[i];
-      if (allowed.indexOf(file.type) === -1 || file.size > 26214400) {
-        toast("El seguimiento se guardó. Revisa los archivos: formatos no admitidos o más de 25 MB.");
-        return;
-      }
       var safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100);
       var path = session.user.id + "/" + result.data.id + "/" + Date.now() + "-" + i + "-" + safeName;
       var upload = await supabaseClient.storage.from("client-progress").upload(path, file, {
