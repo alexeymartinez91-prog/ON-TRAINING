@@ -1,0 +1,232 @@
+/* ON TRAINING — área de clientes conectada a Supabase Auth + PostgreSQL */
+(function () {
+  "use strict";
+  var $ = function (s, c) { return (c || document).querySelector(s); };
+  var supabaseClient = window.supabase.createClient(window.OT_SUPABASE_URL, window.OT_SUPABASE_KEY);
+  var session = null;
+  var profile = null;
+
+  function todayISO() { return new Date().toISOString().slice(0, 10); }
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    var p = String(iso).slice(0, 10).split("-");
+    return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso;
+  }
+  function planMonths(plan) { return Number(plan) || 1; }
+  function endDate(start, months) {
+    var d = new Date(start + "T00:00:00");
+    d.setMonth(d.getMonth() + months);
+    return d.toISOString().slice(0, 10);
+  }
+  function daysBetween(a, b) {
+    return Math.max(0, Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000) + 1);
+  }
+  function showError(msg) {
+    var el = $("#loginError");
+    if (el) { el.textContent = msg; el.classList.add("show"); }
+  }
+  function clearError() {
+    var el = $("#loginError");
+    if (el) { el.textContent = ""; el.classList.remove("show"); }
+  }
+  function toast(msg) {
+    if (window.otToast) window.otToast(msg);
+    else alert(msg);
+  }
+
+  var loginBox = $("#clientLogin"), dash = $("#clientDash");
+  var statusEl = $("#clientStatus"), topActions = $("#clientTopActions");
+  var loginBtn = $("#loginBtn");
+
+  async function loadProfile(user, code) {
+    var q = supabaseClient.from("on_training_client_profiles")
+      .select("*").eq("client_user_id", user.id);
+    if (code) q = q.eq("client_code", code);
+    var result = await q.maybeSingle();
+    if (result.error) throw result.error;
+    if (!result.data) throw new Error("No encontramos una ficha activa asociada a esta cuenta y código. Contacta con Óscar para que active tu acceso.");
+    return result.data;
+  }
+
+  async function fetchProgress() {
+    var r = await supabaseClient.from("on_training_progress_entries")
+      .select("*").eq("client_user_id", session.user.id)
+      .order("entry_date", { ascending: true });
+    if (r.error) throw r.error;
+    return r.data || [];
+  }
+
+  async function renderProgress() {
+    var c = $("#progressList"), chart = $("#chartWrap");
+    c.innerHTML = "";
+    var rows = await fetchProgress();
+    if (!rows.length) {
+      c.innerHTML = "<li class='empty-note' style='display:block'>Aún no tienes registros. Guarda tu primer peso para empezar tu gráfica.</li>";
+      chart.innerHTML = "";
+      $("#dashWeight").textContent = "—";
+      return;
+    }
+    var last = rows[rows.length - 1];
+    $("#dashWeight").innerHTML = Number(last.weight_kg).toLocaleString("es-ES") + " <em>kg · " + fmtDate(last.entry_date) + "</em>";
+    rows.slice().reverse().forEach(function (r) {
+      var li = document.createElement("li");
+      var span = document.createElement("span");
+      var extra = [];
+      if (r.waist_cm != null) extra.push("cintura " + r.waist_cm + " cm");
+      if (r.sessions != null) extra.push(r.sessions + " sesiones");
+      span.textContent = fmtDate(r.entry_date) + " · " + r.weight_kg + " kg" + (extra.length ? " · " + extra.join(" · ") : "");
+      li.appendChild(span);
+      c.appendChild(li);
+    });
+    if (rows.length >= 2) {
+      var vals = rows.map(function (r) { return Number(r.weight_kg); });
+      var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+      if (max - min < 1) { max += 0.5; min -= 0.5; }
+      var W = 520, H = 120, pad = 14;
+      var pts = vals.map(function (v, i) {
+        var x = pad + (W - pad * 2) * (i / (vals.length - 1));
+        var y = H - pad - (H - pad * 2) * ((v - min) / (max - min));
+        return x.toFixed(1) + "," + y.toFixed(1);
+      }).join(" ");
+      var dots = vals.map(function (v, i) {
+        var x = pad + (W - pad * 2) * (i / (vals.length - 1));
+        var y = H - pad - (H - pad * 2) * ((v - min) / (max - min));
+        return "<circle cx='" + x.toFixed(1) + "' cy='" + y.toFixed(1) + "' r='4' fill='#ffd400'/>";
+      }).join("");
+      var diff = (vals[vals.length - 1] - vals[0]).toFixed(1).replace(".", ",");
+      chart.innerHTML = "<svg viewBox='0 0 " + W + " " + H + "' preserveAspectRatio='none' role='img' aria-label='Gráfica de evolución de peso'><polyline points='" + pts + "' fill='none' stroke='#ffd400' stroke-width='2.5' stroke-linejoin='round'/>" + dots + "</svg><p style='color:var(--muted);font-size:.88rem;margin:6px 0 0'>Evolución total: <b style='color:#fff'>" + (Number(diff.replace(",", ".")) > 0 ? "+" : "") + diff + " kg</b> desde tu primer registro.</p>";
+    } else {
+      chart.innerHTML = "<p class='empty-note'>Con un segundo registro verás aquí tu gráfica de evolución.</p>";
+    }
+  }
+
+  async function renderDash() {
+    if (!session || !profile) return;
+    loginBox.style.display = "none";
+    dash.classList.add("show");
+    statusEl.textContent = "Hola, " + profile.full_name + (profile.client_code ? " · " + profile.client_code : "");
+    topActions.innerHTML = "";
+    var out = document.createElement("button");
+    out.className = "btn btn-ghost btn-sm";
+    out.type = "button";
+    out.textContent = "Cerrar sesión";
+    out.addEventListener("click", async function () {
+      await supabaseClient.auth.signOut();
+      session = null; profile = null;
+      dash.classList.remove("show");
+      loginBox.style.display = "block";
+      statusEl.textContent = "Acceso seguro con email y contraseña";
+      topActions.innerHTML = "";
+    });
+    topActions.appendChild(out);
+    var start = profile.start_date || todayISO();
+    var months = planMonths(profile.plan);
+    var finish = endDate(start, months);
+    var dayNum = daysBetween(start, todayISO());
+    var totalDays = Math.max(1, daysBetween(start, finish) - 1);
+    $("#dashPlan").innerHTML = months + (months === 1 ? " mes" : " meses") + " <em>· hasta " + fmtDate(finish) + "</em>";
+    $("#dashDays").innerHTML = Math.min(dayNum, totalDays) + " <em>de " + totalDays + "</em>";
+    $("#pFecha").value = todayISO();
+    await renderProgress();
+  }
+
+  async function login() {
+    clearError();
+    var email = ($("#loginEmail").value || "").trim();
+    var password = $("#loginPassword").value;
+    var code = ($("#loginCode").value || "").trim().toUpperCase();
+    if (!email || !password || !code) { showError("Introduce tu email, contraseña y código de cliente."); return; }
+    loginBtn.disabled = true;
+    loginBtn.textContent = "Comprobando acceso…";
+    try {
+      var auth = await supabaseClient.auth.signInWithPassword({ email: email, password: password });
+      if (auth.error) throw auth.error;
+      session = auth.data.session;
+      profile = await loadProfile(auth.data.user, code);
+      if (profile.status !== "active") throw new Error("Tu acceso está pausado o finalizado. Contacta con Óscar.");
+      await renderDash();
+    } catch (e) {
+      await supabaseClient.auth.signOut();
+      session = null; profile = null;
+      showError(e.message || "No se ha podido iniciar sesión.");
+    } finally {
+      loginBtn.disabled = false;
+      loginBtn.textContent = "Entrar en mi panel";
+    }
+  }
+
+  loginBtn.addEventListener("click", login);
+  $("#loginPassword").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); });
+  $("#loginCode").addEventListener("input", clearError);
+
+  $("#addProgressBtn").addEventListener("click", async function () {
+    if (!session) return;
+    var date = $("#pFecha").value || todayISO();
+    var weight = Number($("#pPeso").value);
+    if (!weight || weight < 30 || weight > 300) { toast("Introduce un peso válido en kg."); return; }
+    var waist = $("#pCintura").value ? Number($("#pCintura").value) : null;
+    var sessions = $("#pSesiones").value !== "" ? Number($("#pSesiones").value) : 0;
+    var result = await supabaseClient.from("on_training_progress_entries").upsert({
+      client_user_id: session.user.id, entry_date: date, weight_kg: weight,
+      waist_cm: waist, sessions: sessions
+    }, { onConflict: "client_user_id,entry_date" });
+    if (result.error) { toast("No se pudo guardar el registro: " + result.error.message); return; }
+    $("#pPeso").value = ""; $("#pCintura").value = ""; $("#pSesiones").value = "";
+    await renderProgress();
+    toast("Registro guardado en tu cuenta.");
+  });
+
+  $("#sendCheckinBtn").addEventListener("click", async function () {
+    if (!session) return;
+    var feeling = (window.otChips && window.otChips.checkinSensacion) || "";
+    var compliance = $("#cCumplimiento").value.trim();
+    var notes = $("#cNota").value.trim();
+    var result = await supabaseClient.from("on_training_weekly_checkins").insert({
+      client_user_id: session.user.id, checkin_date: todayISO(),
+      feeling: feeling, compliance_percent: compliance ? Number(compliance) : null, notes: notes
+    });
+    if (result.error) { toast("No se pudo guardar el check-in: " + result.error.message); return; }
+    var last = (await fetchProgress()).slice(-1)[0];
+    var message = "Check-in semanal ON TRAINING\nCliente: " + profile.full_name + (profile.client_code ? " (" + profile.client_code + ")" : "") +
+      "\nPlan: " + profile.plan + " meses" +
+      (last ? "\nPeso actual: " + last.weight_kg + " kg (" + fmtDate(last.entry_date) + ")" : "") +
+      (feeling ? "\nSemana: " + feeling : "") +
+      (compliance ? "\nCumplimiento: " + compliance + "%" : "") +
+      (notes ? "\nNota: " + notes : "");
+    try {
+      await navigator.clipboard.writeText(message);
+      toast("Check-in guardado y copiado. Se abre Instagram para enviárselo a Óscar.");
+      window.open("https://ig.me/m/oscar89_fit", "_blank", "noopener");
+    } catch (e) { toast("Check-in guardado. No se pudo copiar automáticamente."); }
+  });
+
+  $("#exportBtn").addEventListener("click", async function () {
+    if (!session) return;
+    var progress = await fetchProgress();
+    var checks = await supabaseClient.from("on_training_weekly_checkins").select("*")
+      .eq("client_user_id", session.user.id).order("checkin_date", { ascending: true });
+    var data = { profile: profile, progress: progress, checkins: checks.data || [] };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "on-training-" + (profile.client_code || "cliente") + ".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  });
+
+  (async function init() {
+    statusEl.textContent = "Acceso seguro con email y contraseña";
+    var auth = await supabaseClient.auth.getSession();
+    if (auth.data && auth.data.session) {
+      session = auth.data.session;
+      try {
+        profile = await loadProfile(session.user);
+        if (profile.status === "active") await renderDash();
+        else await supabaseClient.auth.signOut();
+      } catch (e) {
+        await supabaseClient.auth.signOut();
+        session = null; profile = null;
+      }
+    }
+  })();
+})();
