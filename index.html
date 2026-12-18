@@ -453,7 +453,7 @@
     <div class="section-head reveal">
       <span class="eyebrow">Área de clientes</span>
       <h2 style="margin-top:16px">Tu progreso, <span class="hl">bajo control</span></h2>
-      <p>Entra con tu código de cliente para registrar tu peso, tus medidas y tus check-ins semanales, y enviarlos a Óscar cuando quieras.</p>
+      <p>Accede de forma segura con tu email, contraseña y código de cliente. Tus datos se guardan en tu cuenta y puedes consultarlos desde cualquier dispositivo.</p>
     </div>
     <div class="client-shell reveal">
       <div class="client-top">
@@ -463,20 +463,12 @@
       </div>
       <div class="client-body">
         <div class="client-login" id="clientLogin">
-          <div class="field"><label for="loginCode">Tu código de cliente (OT-XXXXXX)</label><input id="loginCode" type="text" placeholder="OT-123456" autocomplete="off" style="text-transform:uppercase"></div>
-          <div id="firstAccessFields" style="display:none">
-            <p style="color:var(--muted);font-size:.92rem;text-align:left">Primera vez con este código en este dispositivo: completa tu ficha para crear tu panel.</p>
-            <div class="field"><label for="loginName">Tu nombre</label><input id="loginName" type="text" placeholder="Tu nombre"></div>
-            <div class="field-row">
-              <div class="field"><label for="loginPlan">Tu plan</label>
-                <select id="loginPlan"><option value="1 mes">1 mes — 70 €</option><option value="3 meses">3 meses — 180 €</option><option value="6 meses">6 meses — 350 €</option><option value="12 meses">12 meses — 500 €</option></select>
-              </div>
-              <div class="field"><label for="loginStart">Fecha de inicio</label><input id="loginStart" type="date"></div>
-            </div>
-          </div>
+          <div class="field"><label for="loginEmail">Email de tu cuenta</label><input id="loginEmail" type="email" placeholder="tu@email.com" autocomplete="username"></div>
+          <div class="field"><label for="loginPassword">Contraseña</label><input id="loginPassword" type="password" placeholder="Tu contraseña" autocomplete="current-password"></div>
+          <div class="field"><label for="loginCode">Código de cliente (OT-XXXXXX)</label><input id="loginCode" type="text" placeholder="OT-123456" autocomplete="off" style="text-transform:uppercase"></div>
           <button class="btn btn-yellow" type="button" id="loginBtn" style="width:100%">Entrar en mi panel</button>
           <p class="form-error" id="loginError" role="alert"></p>
-          <p style="color:var(--muted-2);font-size:.88rem;margin-top:16px">¿Aún no eres cliente? <a href="#contacto" style="color:var(--yellow);font-weight:700">Solicita tu asesoría</a> y recibirás tu código al instante.</p>
+          <p style="color:var(--muted-2);font-size:.88rem;margin-top:16px">¿Aún no tienes acceso? <a href="#contacto" style="color:var(--yellow);font-weight:700">Solicita tu asesoría</a>. Óscar tendrá que activar tu cuenta.</p>
         </div>
 
         <div class="client-dash" id="clientDash">
@@ -578,6 +570,8 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="assets/js/main.js?v=20261214h"></script>
-<script src="assets/js/client-area.js?v=20261214h"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase-config.js?v=20261218a"></script>
+<script src="assets/js/client-area-supabase.js?v=20261218a"></script>
 </body>
 </html>
