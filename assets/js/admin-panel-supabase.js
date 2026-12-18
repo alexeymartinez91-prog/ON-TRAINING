@@ -95,12 +95,31 @@
       if (selectedRequestClient) requestSelect.value = selectedRequestClient;
     }
     var requests = await db.from("on_training_checkin_requests").select("*").order("updated_at", { ascending: false });
-    $("otAdminRequests").innerHTML = requests.data && requests.data.length ? requests.data.map(function (r) {
+    var requestCards = await Promise.all((requests.data || []).map(async function (r) {
       var owner = clientsCache.find(function (c) { return c.client_user_id === r.client_user_id; });
-      return "<article style='padding:10px 12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><b>" + esc(owner ? owner.full_name : "Cliente") + "</b> · " + esc(r.title) +
+      var responses = await db.from("on_training_request_responses").select("*")
+        .eq("request_id", r.id).order("created_at", { ascending: false });
+      var responseCards = await Promise.all((responses.data || []).map(async function (response) {
+        var filesResult = await db.from("on_training_request_response_files")
+          .select("file_name,storage_path").eq("response_id", response.id);
+        var links = [];
+        for (var k = 0; k < (filesResult.data || []).length; k++) {
+          var file = filesResult.data[k];
+          var signed = await db.storage.from("client-progress").createSignedUrl(file.storage_path, 3600);
+          if (!signed.error && signed.data && signed.data.signedUrl) {
+            links.push("<a href='" + esc(signed.data.signedUrl) + "' target='_blank' rel='noopener' style='color:var(--yellow);display:inline-block;margin:4px 10px 4px 0'>" + esc(file.file_name) + "</a>");
+          }
+        }
+        return "<div style='margin-top:9px;padding:9px;border-left:3px solid var(--yellow);background:rgba(255,255,255,.03)'><small>" + esc(dateValue(response.created_at)) + " · Respuesta del cliente</small>" +
+          (response.message ? "<p style='margin:5px 0'>" + esc(response.message) + "</p>" : "") +
+          (links.length ? "<p style='margin:4px 0'><b>Archivos:</b> " + links.join("") + "</p>" : "<p class='empty-note'>Sin archivos adjuntos.</p>") + "</div>";
+      }));
+      return "<article style='padding:12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><b>" + esc(owner ? owner.full_name : "Cliente") + "</b> · " + esc(r.title) +
         "<p style='margin:5px 0;color:var(--muted)'>" + esc(r.instructions || "") + "</p><p style='margin:0'>" +
-        esc((r.requested_items || []).join(" · ")) + (r.due_date ? " · Límite: " + esc(dateValue(r.due_date)) : "") + "</p></article>";
-    }).join("") : "<p class='empty-note'>Todavía no hay solicitudes personalizadas.</p>";
+        esc((r.requested_items || []).join(" · ")) + (r.due_date ? " · Límite: " + esc(dateValue(r.due_date)) : "") + "</p>" +
+        (responseCards.length ? "<div style='margin-top:10px'><b>Respuestas recibidas</b>" + responseCards.join("") + "</div>" : "<p class='empty-note' style='margin-top:8px'>Aún no hay respuestas del cliente.</p>") + "</article>";
+    }));
+    $("otAdminRequests").innerHTML = requestCards.length ? requestCards.join("") : "<p class='empty-note'>Todavía no hay solicitudes personalizadas.</p>";
 
     $("otAdminClients").innerHTML = clientsCache.length ? clientsCache.map(function (c, i) {
       return "<article style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)'>" +
