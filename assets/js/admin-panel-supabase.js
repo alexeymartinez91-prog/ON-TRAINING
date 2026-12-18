@@ -84,6 +84,22 @@
           "</article>";
       }).join("") : "<p class='empty-note'>Todavía no hay check-ins.</p>";
     }
+    var requestSelect = $("otAdminRequestClient");
+    if (requestSelect) {
+      var selectedRequestClient = requestSelect.value;
+      requestSelect.innerHTML = "<option value=''>Selecciona un cliente</option>" + clientsCache.map(function (c) {
+        return "<option value='" + esc(c.client_user_id) + "'>" + esc(c.full_name) + " · " + esc(c.client_code || "") + "</option>";
+      }).join("");
+      if (selectedRequestClient) requestSelect.value = selectedRequestClient;
+    }
+    var requests = await db.from("on_training_checkin_requests").select("*").order("updated_at", { ascending: false });
+    $("otAdminRequests").innerHTML = requests.data && requests.data.length ? requests.data.map(function (r) {
+      var owner = clientsCache.find(function (c) { return c.client_user_id === r.client_user_id; });
+      return "<article style='padding:10px 12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><b>" + esc(owner ? owner.full_name : "Cliente") + "</b> · " + esc(r.title) +
+        "<p style='margin:5px 0;color:var(--muted)'>" + esc(r.instructions || "") + "</p><p style='margin:0'>" +
+        esc((r.requested_items || []).join(" · ")) + (r.due_date ? " · Límite: " + esc(dateValue(r.due_date)) : "") + "</p></article>";
+    }).join("") : "<p class='empty-note'>Todavía no hay solicitudes personalizadas.</p>";
+
     $("otAdminClients").innerHTML = clientsCache.length ? clientsCache.map(function (c, i) {
       return "<article style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)'>" +
         "<div><b>" + esc(c.full_name) + "</b><p style='margin:4px 0;color:var(--muted);font-size:.88rem'>" +
@@ -133,6 +149,24 @@
     await refresh();
   }
 
+  async function saveRequest() {
+    if (!currentUser) return;
+    var clientId = $("otAdminRequestClient").value;
+    var title = $("otAdminRequestTitle").value.trim() || "Seguimiento personalizado";
+    var instructions = $("otAdminRequestInstructions").value.trim();
+    var items = $("otAdminRequestItems").value.split("\\n").map(function (v) { return v.trim(); }).filter(Boolean).slice(0, 12);
+    if (!clientId) { msg("Selecciona un cliente para asignar la solicitud.", true); return; }
+    var result = await db.from("on_training_checkin_requests").upsert({
+      client_user_id: clientId, title: title, instructions: instructions,
+      requested_items: items, due_date: $("otAdminRequestDue").value || null,
+      is_active: true, created_by: currentUser.id, updated_at: new Date().toISOString()
+    }, { onConflict: "client_user_id" });
+    if (result.error) { msg("No se pudo guardar la solicitud: " + result.error.message, true); return; }
+    msg("Solicitud asignada al cliente.");
+    await refresh();
+  }
+
+  $("otAdminRequestSave").addEventListener("click", saveRequest);
   $("otAdminSave").addEventListener("click", saveClient);
   $("otAdminRefresh").addEventListener("click", refresh);
   db.auth.onAuthStateChange(function (_event, session) {
