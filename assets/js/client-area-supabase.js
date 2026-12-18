@@ -188,7 +188,13 @@
       var account = await supabaseClient.from("profiles").select("role").eq("id", auth.data.user.id).maybeSingle();
       if (!account.error && account.data && account.data.role === "admin") {
         if (loginBox) loginBox.style.display = "none";
-        if (dash) dash.style.display = "none";
+        if (dash) {
+          dash.style.display = "block";
+          var clientGrid = dash.querySelector(".dash-grid");
+          var clientCols = dash.querySelector(".dash-cols");
+          if (clientGrid) clientGrid.style.display = "none";
+          if (clientCols) clientCols.style.display = "none";
+        }
         if (statusEl) statusEl.textContent = "Sesión de administrador activa.";
         return;
       }
@@ -302,7 +308,13 @@
         var account = await supabaseClient.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
         if (!account.error && account.data && account.data.role === "admin") {
           if (loginBox) loginBox.style.display = "none";
-          if (dash) dash.style.display = "none";
+          if (dash) {
+          dash.style.display = "block";
+          var clientGrid = dash.querySelector(".dash-grid");
+          var clientCols = dash.querySelector(".dash-cols");
+          if (clientGrid) clientGrid.style.display = "none";
+          if (clientCols) clientCols.style.display = "none";
+        }
           if (statusEl) statusEl.textContent = "Sesión de administrador activa.";
           return;
         }
