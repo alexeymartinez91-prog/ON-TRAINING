@@ -41,8 +41,17 @@
     $("otAdminTotal").textContent = String(clientsCache.length);
     $("otAdminActive").textContent = String(clientsCache.filter(function (c) { return c.status === "active"; }).length);
 
+    var notices = await db.from("notifications").select("id,title,body,is_read,created_at")
+      .eq("profile_id", currentUser.id).eq("is_read", false)
+      .order("created_at", { ascending: false }).limit(10);
+    $("otAdminNotifications").innerHTML = notices.data && notices.data.length
+      ? notices.data.map(function (n) {
+          return "<article style='padding:10px 12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><b>" + esc(n.title) + "</b><p style='margin:4px 0;color:var(--muted)'>" + esc(n.body || "") + "</p><small>" + esc(dateValue(n.created_at)) + "</small></article>";
+        }).join("")
+      : "<p class='empty-note'>No tienes avisos pendientes.</p>";
+
     var checks = await db.from("on_training_weekly_checkins")
-      .select("client_user_id,checkin_date,feeling,compliance_percent,notes")
+      .select("id,client_user_id,checkin_date,feeling,compliance_percent,notes")
       .order("checkin_date", { ascending: false }).limit(12);
     if (checks.error) {
       $("otAdminCheckins").textContent = "—";
@@ -50,13 +59,29 @@
     } else {
       var rows = checks.data || [];
       $("otAdminCheckins").textContent = String(rows.length);
+      var attachmentResults = await Promise.all(rows.map(async function (r) {
+        var found = await db.from("on_training_checkin_files")
+          .select("file_name,mime_type,storage_path").eq("checkin_id", r.id);
+        var links = [];
+        for (var j = 0; j < (found.data || []).length; j++) {
+          var item = found.data[j];
+          var signed = await db.storage.from("client-progress").createSignedUrl(item.storage_path, 3600);
+          if (!signed.error && signed.data && signed.data.signedUrl) {
+            links.push("<a href='" + esc(signed.data.signedUrl) + "' target='_blank' rel='noopener' style='color:var(--yellow);display:inline-block;margin:4px 10px 4px 0'>" + esc(item.file_name) + "</a>");
+          }
+        }
+        return { id: r.id, links: links };
+      }));
       $("otAdminCheckinList").innerHTML = rows.length ? rows.map(function (r) {
         var c = clientsCache.find(function (x) { return x.client_user_id === r.client_user_id; });
+        var files = attachmentResults.find(function (x) { return x.id === r.id; });
         return "<article class='progress-list' style='padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:10px'>" +
           "<b>" + esc(c ? c.full_name : "Cliente") + "</b> · " + esc(r.checkin_date) +
           "<p style='margin:5px 0;color:var(--muted)'>" + esc(r.feeling || "Sin valoración") +
           (r.compliance_percent != null ? " · Cumplimiento " + esc(r.compliance_percent) + "%" : "") +
-          "</p><p style='margin:0'>" + esc(r.notes || "Sin notas") + "</p></article>";
+          "</p><p style='margin:0'>" + esc(r.notes || "Sin notas") + "</p>" +
+          (files && files.links.length ? "<p style='margin:8px 0 0'><b>Archivos:</b> " + files.links.join("") + "</p>" : "") +
+          "</article>";
       }).join("") : "<p class='empty-note'>Todavía no hay check-ins.</p>";
     }
     $("otAdminClients").innerHTML = clientsCache.length ? clientsCache.map(function (c, i) {
