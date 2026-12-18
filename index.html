@@ -554,13 +554,14 @@
           <div id="otAdminClients"><p class="empty-note">Cargando clientes…</p></div>
           <h4 style="margin-top:26px">Avisos internos</h4>
           <div id="otAdminNotifications"><p class="empty-note">Cargando avisos…</p></div>
-          <h4 style="margin-top:26px">Solicitar seguimiento personalizado</h4>
+          <h4 style="margin-top:26px">Solicitudes personalizadas a clientes</h4>
+          <p class="empty-note">Escribe libremente qué necesitas. El cliente podrá responder desde su panel y adjuntar fotos, vídeos o documentos de forma privada.</p>
           <div class="field"><label for="otAdminRequestClient">Cliente</label><select id="otAdminRequestClient"><option value="">Selecciona un cliente</option></select></div>
-          <div class="field"><label for="otAdminRequestTitle">Título de la solicitud</label><input id="otAdminRequestTitle" type="text" maxlength="120" placeholder="Ej. Check-in de esta semana"></div>
-          <div class="field"><label for="otAdminRequestInstructions">Indicaciones para el cliente</label><textarea id="otAdminRequestInstructions" rows="2" placeholder="Explica qué debe enviar y cómo hacerlo."></textarea></div>
-          <div class="field"><label for="otAdminRequestItems">Datos o archivos que solicitas (uno por línea)</label><textarea id="otAdminRequestItems" rows="4" placeholder="Foto frontal\nFoto de perfil\nFoto de espalda\nMedidas de cintura y cadera"></textarea></div>
+          <div class="field"><label for="otAdminRequestTitle">Título</label><input id="otAdminRequestTitle" type="text" maxlength="120" placeholder="Ej. Fotografías de seguimiento"></div>
+          <div class="field"><label for="otAdminRequestInstructions">¿Qué necesitas del cliente?</label><textarea id="otAdminRequestInstructions" rows="4" placeholder="Ej. Envíame tres fotografías actuales: una de frente, una de perfil y otra de espalda. Hazlas con buena iluminación, cámara a la altura de la cintura y postura relajada. También puedes adjuntar un vídeo realizando sentadilla."></textarea></div>
+          <div class="field"><label for="otAdminRequestItems">Elementos solicitados (opcional, uno por línea)</label><textarea id="otAdminRequestItems" rows="3" placeholder="Foto de frente\nFoto de perfil\nFoto de espalda\nVídeo de sentadilla"></textarea></div>
           <div class="field"><label for="otAdminRequestDue">Fecha límite (opcional)</label><input id="otAdminRequestDue" type="date"></div>
-          <button class="btn btn-yellow btn-sm" type="button" id="otAdminRequestSave">Guardar solicitud para el cliente</button>
+          <button class="btn btn-yellow btn-sm" type="button" id="otAdminRequestSave">Enviar solicitud al cliente</button>
           <div id="otAdminRequests"><p class="empty-note">No hay solicitudes cargadas.</p></div>
           <h4 style="margin-top:26px">Últimos check-ins y archivos</h4>
           <div id="otAdminCheckinList"><p class="empty-note">Cargando check-ins…</p></div>
@@ -623,7 +624,7 @@
 <script src="assets/js/main.js?v=20261214h"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/supabase-config.js?v=20261218a"></script>
-<script src="assets/js/client-area-supabase.js?v=20261218a"></script>
-<script src="assets/js/admin-panel-supabase.js?v=20261218b"></script>
+<script src="assets/js/client-area-supabase.js?v=20261218c"></script>
+<script src="assets/js/admin-panel-supabase.js?v=20261218c"></script>
 </body>
 </html>
