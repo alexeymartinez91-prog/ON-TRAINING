@@ -100,6 +100,48 @@
     }
   }
 
+  async function renderRequestedCheckin() {
+    var box = $("#clientRequestedCheckin");
+    if (!box || !session) return;
+    var result = await supabaseClient.from("on_training_checkin_requests")
+      .select("title,instructions,requested_items,due_date")
+      .eq("client_user_id", session.user.id).eq("is_active", true).maybeSingle();
+    box.innerHTML = "";
+    var heading = document.createElement("b");
+    heading.textContent = "Indicaciones de Óscar";
+    box.appendChild(heading);
+    if (result.error || !result.data) {
+      var empty = document.createElement("p");
+      empty.className = "empty-note";
+      empty.textContent = "No tienes solicitudes adicionales pendientes.";
+      box.appendChild(empty);
+      return;
+    }
+    var req = result.data;
+    var title = document.createElement("p");
+    title.style.fontWeight = "700";
+    title.textContent = req.title || "Seguimiento personalizado";
+    box.appendChild(title);
+    if (req.instructions) {
+      var instructions = document.createElement("p");
+      instructions.textContent = req.instructions;
+      box.appendChild(instructions);
+    }
+    if (req.requested_items && req.requested_items.length) {
+      var list = document.createElement("ul");
+      req.requested_items.forEach(function (item) {
+        var li = document.createElement("li"); li.textContent = item; list.appendChild(li);
+      });
+      box.appendChild(list);
+    }
+    if (req.due_date) {
+      var due = document.createElement("small");
+      due.style.color = "var(--muted)";
+      due.textContent = "Fecha límite: " + fmtDate(req.due_date);
+      box.appendChild(due);
+    }
+  }
+
   async function renderDash() {
     if (!session || !profile) return;
     loginBox.style.display = "none";
@@ -128,6 +170,7 @@
     $("#dashDays").innerHTML = Math.min(dayNum, totalDays) + " <em>de " + totalDays + "</em>";
     $("#pFecha").value = todayISO();
     await renderProgress();
+    await renderRequestedCheckin();
   }
 
   async function login() {
