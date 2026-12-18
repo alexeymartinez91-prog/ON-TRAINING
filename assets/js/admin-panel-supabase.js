@@ -89,10 +89,26 @@
     if (requestSelect) {
       var selectedRequestClient = requestSelect.value;
       var linkedClients = clientsCache.filter(function (c) { return !!c.client_user_id; });
+      var activeUnlinked = clientsCache.filter(function (c) { return c.status === "active" && !c.client_user_id; });
       requestSelect.innerHTML = "<option value=''>Selecciona un cliente</option>" + linkedClients.map(function (c) {
         return "<option value='" + esc(c.client_user_id) + "'>" + esc(c.full_name) + " · " + esc(c.client_code || "") + "</option>";
       }).join("");
       if (selectedRequestClient) requestSelect.value = selectedRequestClient;
+      var requestHelp = $("otAdminRequestClientHelp");
+      if (requestHelp) {
+        if (activeUnlinked.length) {
+          requestHelp.innerHTML = "<strong>" + activeUnlinked.length + (activeUnlinked.length === 1 ? " cliente activo" : " clientes activos") + " sin cuenta vinculada.</strong> " +
+            "No " + (activeUnlinked.length === 1 ? "aparece" : "aparecen") + " en el selector porque todavía no " +
+            (activeUnlinked.length === 1 ? "tiene" : "tienen") + " acceso al área de cliente. Cuando el cliente cree su cuenta y se vincule a su ficha, podrás enviarle solicitudes.";
+          requestHelp.style.display = "block";
+        } else if (!linkedClients.length) {
+          requestHelp.textContent = "Todavía no hay clientes con cuenta vinculada. Para enviar una solicitud, primero debe existir una ficha de cliente y estar vinculada a su cuenta de acceso.";
+          requestHelp.style.display = "block";
+        } else {
+          requestHelp.textContent = "Solo aparecen clientes con una cuenta de acceso vinculada. Los clientes sin cuenta todavía no pueden recibir solicitudes.";
+          requestHelp.style.display = "block";
+        }
+      }
     }
     var requests = await db.from("on_training_checkin_requests").select("*").order("updated_at", { ascending: false });
     var requestCards = await Promise.all((requests.data || []).map(async function (r) {
