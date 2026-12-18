@@ -7,6 +7,7 @@
   if (!panel) return;
   var currentUser = null;
   var clientsCache = [];
+  var editingClientId = null;
 
   function $(id) { return document.getElementById(id); }
   function msg(text, error) {
@@ -87,7 +88,8 @@
     var requestSelect = $("otAdminRequestClient");
     if (requestSelect) {
       var selectedRequestClient = requestSelect.value;
-      requestSelect.innerHTML = "<option value=''>Selecciona un cliente</option>" + clientsCache.map(function (c) {
+      var linkedClients = clientsCache.filter(function (c) { return !!c.client_user_id; });
+      requestSelect.innerHTML = "<option value=''>Selecciona un cliente</option>" + linkedClients.map(function (c) {
         return "<option value='" + esc(c.client_user_id) + "'>" + esc(c.full_name) + " · " + esc(c.client_code || "") + "</option>";
       }).join("");
       if (selectedRequestClient) requestSelect.value = selectedRequestClient;
@@ -110,6 +112,7 @@
       button.addEventListener("click", function () {
         var c = clientsCache[Number(button.getAttribute("data-edit-client"))];
         if (!c) return;
+        editingClientId = c.id || null;
         $("otAdminUid").value = c.client_user_id || "";
         $("otAdminCode").value = c.client_code || "";
         $("otAdminName").value = c.full_name || "";
@@ -132,10 +135,11 @@
     var name = $("otAdminName").value.trim();
     var email = $("otAdminEmail").value.trim();
     var plan = $("otAdminPlan").value;
-    if (!uid || !code || !name || !email) { msg("Completa UUID, código, nombre y email.", true); return; }
+    if (!code || !name || !email) { msg("Completa código, nombre y email. El UUID es opcional.", true); return; }
+    if (uid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uid)) { msg("El UUID no tiene un formato válido. Déjalo vacío si el cliente aún no tiene cuenta.", true); return; }
     if (!/^OT-[A-Z0-9-]{4,20}$/.test(code)) { msg("El código debe tener formato OT-XXXXXX.", true); return; }
     var payload = {
-      client_user_id: uid,
+      client_user_id: uid || null,
       client_code: code,
       full_name: name,
       email: email,
@@ -143,9 +147,17 @@
       start_date: $("otAdminStart").value || new Date().toISOString().slice(0, 10),
       status: $("otAdminStatus").value
     };
-    var result = await db.from("on_training_client_profiles").upsert(payload, { onConflict: "client_user_id" });
+    var query = editingClientId
+      ? db.from("on_training_client_profiles").update(payload).eq("id", editingClientId)
+      : db.from("on_training_client_profiles").insert(payload);
+    var result = await query;
     if (result.error) { msg("No se pudo guardar: " + result.error.message, true); return; }
-    msg("Ficha guardada correctamente.");
+    editingClientId = null;
+    $("otAdminUid").value = "";
+    $("otAdminCode").value = "";
+    $("otAdminName").value = "";
+    $("otAdminEmail").value = "";
+    msg("Ficha guardada correctamente." + (uid ? " Cuenta vinculada." : " Podrás vincular la cuenta más adelante."));
     await refresh();
   }
 
