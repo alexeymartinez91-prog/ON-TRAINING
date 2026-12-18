@@ -528,7 +528,7 @@
             <div><span class="eyebrow">Administración</span><h3 style="margin:8px 0">Panel de Óscar</h3></div>
             <button class="btn btn-ghost btn-sm" type="button" id="otAdminRefresh">Actualizar</button>
           </div>
-          <p class="empty-note">Solo visible para cuentas con rol administrador. Para dar de alta a una persona, primero debe existir su usuario en Supabase Authentication.</p>
+          <p class="empty-note">Solo visible para cuentas con rol administrador. Puedes crear la ficha aunque el cliente todavía no tenga cuenta; vincula su UUID de Supabase cuando se registre.</p>
           <div class="dash-grid">
             <div class="dash-stat"><span>Clientes activos</span><b id="otAdminActive">—</b></div>
             <div class="dash-stat"><span>Clientes totales</span><b id="otAdminTotal">—</b></div>
@@ -536,7 +536,7 @@
           </div>
           <h4 style="margin-top:22px">Crear / actualizar ficha de cliente</h4>
           <div class="field-row">
-            <div class="field"><label for="otAdminUid">UUID del usuario Auth *</label><input id="otAdminUid" type="text" placeholder="UUID de Supabase Authentication"></div>
+            <div class="field"><label for="otAdminUid">UUID del usuario Auth (opcional)</label><input id="otAdminUid" type="text" placeholder="Déjalo vacío si aún no tiene cuenta"></div>
             <div class="field"><label for="otAdminCode">Código de cliente *</label><input id="otAdminCode" type="text" placeholder="OT-123456"></div>
           </div>
           <div class="field-row">
@@ -546,7 +546,7 @@
           <div class="field-row">
             <div class="field"><label for="otAdminPlan">Plan</label><select id="otAdminPlan"><option value="1">1 mes</option><option value="3" selected>3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option></select></div>
             <div class="field"><label for="otAdminStart">Inicio del plan</label><input id="otAdminStart" type="date"></div>
-            <div class="field"><label for="otAdminStatus">Estado</label><select id="otAdminStatus"><option value="active">Activo</option><option value="paused">Pausado</option><option value="finished">Finalizado</option></select></div>
+            <div class="field"><label for="otAdminStatus">Estado</label><select id="otAdminStatus"><option value="active">Activo</option><option value="paused">Pausado</option><option value="completed">Finalizado</option></select></div>
           </div>
           <button class="btn btn-yellow btn-sm" type="button" id="otAdminSave">Guardar ficha</button>
           <p id="otAdminMessage" class="form-error" role="status"></p>
