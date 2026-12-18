@@ -191,9 +191,9 @@
         if (dash) {
           dash.style.display = "block";
           var clientGrid = dash.querySelector(".dash-grid");
-          var clientCols = dash.querySelector(".dash-cols");
+          var clientPanels = dash.querySelectorAll(".dash-cols > .dash-panel:not(#otAdminPanel)");
           if (clientGrid) clientGrid.style.display = "none";
-          if (clientCols) clientCols.style.display = "none";
+          clientPanels.forEach(function (item) { item.style.display = "none"; });
         }
         if (statusEl) statusEl.textContent = "Sesión de administrador activa.";
         return;
@@ -311,9 +311,9 @@
           if (dash) {
           dash.style.display = "block";
           var clientGrid = dash.querySelector(".dash-grid");
-          var clientCols = dash.querySelector(".dash-cols");
+          var clientPanels = dash.querySelectorAll(".dash-cols > .dash-panel:not(#otAdminPanel)");
           if (clientGrid) clientGrid.style.display = "none";
-          if (clientCols) clientCols.style.display = "none";
+          clientPanels.forEach(function (item) { item.style.display = "none"; });
         }
           if (statusEl) statusEl.textContent = "Sesión de administrador activa.";
           return;
