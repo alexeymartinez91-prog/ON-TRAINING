@@ -453,7 +453,7 @@
     <div class="section-head reveal">
       <span class="eyebrow">Área de clientes</span>
       <h2 style="margin-top:16px">Tu progreso, <span class="hl">bajo control</span></h2>
-      <p>Entra con tu código de cliente para registrar tu peso, tus medidas y tus check-ins semanales, y enviarlos a Óscar cuando quieras.</p>
+      <p>Accede de forma segura con tu email, contraseña y código de cliente. Tus datos se guardan en tu cuenta y puedes consultarlos desde cualquier dispositivo.</p>
     </div>
     <div class="client-shell reveal">
       <div class="client-top">
@@ -463,20 +463,12 @@
       </div>
       <div class="client-body">
         <div class="client-login" id="clientLogin">
-          <div class="field"><label for="loginCode">Tu código de cliente (OT-XXXXXX)</label><input id="loginCode" type="text" placeholder="OT-123456" autocomplete="off" style="text-transform:uppercase"></div>
-          <div id="firstAccessFields" style="display:none">
-            <p style="color:var(--muted);font-size:.92rem;text-align:left">Primera vez con este código en este dispositivo: completa tu ficha para crear tu panel.</p>
-            <div class="field"><label for="loginName">Tu nombre</label><input id="loginName" type="text" placeholder="Tu nombre"></div>
-            <div class="field-row">
-              <div class="field"><label for="loginPlan">Tu plan</label>
-                <select id="loginPlan"><option value="1 mes">1 mes — 70 €</option><option value="3 meses">3 meses — 180 €</option><option value="6 meses">6 meses — 350 €</option><option value="12 meses">12 meses — 500 €</option></select>
-              </div>
-              <div class="field"><label for="loginStart">Fecha de inicio</label><input id="loginStart" type="date"></div>
-            </div>
-          </div>
+          <div class="field"><label for="loginEmail">Email de tu cuenta</label><input id="loginEmail" type="email" placeholder="tu@email.com" autocomplete="username"></div>
+          <div class="field"><label for="loginPassword">Contraseña</label><input id="loginPassword" type="password" placeholder="Tu contraseña" autocomplete="current-password"></div>
+          <div class="field"><label for="loginCode">Código de cliente (OT-XXXXXX)</label><input id="loginCode" type="text" placeholder="OT-123456" autocomplete="off" style="text-transform:uppercase"></div>
           <button class="btn btn-yellow" type="button" id="loginBtn" style="width:100%">Entrar en mi panel</button>
           <p class="form-error" id="loginError" role="alert"></p>
-          <p style="color:var(--muted-2);font-size:.88rem;margin-top:16px">¿Aún no eres cliente? <a href="#contacto" style="color:var(--yellow);font-weight:700">Solicita tu asesoría</a> y recibirás tu código al instante.</p>
+          <p style="color:var(--muted-2);font-size:.88rem;margin-top:16px">¿Aún no tienes acceso? <a href="#contacto" style="color:var(--yellow);font-weight:700">Solicita tu asesoría</a>. Óscar tendrá que activar tu cuenta.</p>
         </div>
 
         <div class="client-dash" id="clientDash">
@@ -501,6 +493,9 @@
               <ul class="progress-list" id="progressList"></ul>
             </div>
             <div class="dash-panel">
+              <div id="clientRequestedCheckin" style="padding:12px;margin-bottom:16px;border:1px solid var(--line);border-radius:12px">
+                <b>Indicaciones de Óscar</b><p class="empty-note">Cargando tus indicaciones…</p>
+              </div>
               <h4>Check-in semanal</h4>
               <div class="field"><label>¿Cómo ha ido tu semana?</label>
                 <div class="chip-group" data-chips="checkinSensacion">
@@ -512,16 +507,66 @@
               </div>
               <div class="field"><label for="cCumplimiento">Cumplimiento del plan (%)</label><input id="cCumplimiento" type="number" min="0" max="100" placeholder="Ej. 85" inputmode="numeric"></div>
               <div class="field"><label for="cNota">Nota para Óscar</label><textarea id="cNota" rows="3" placeholder="Ej.: Esta semana subí 2,5 kg en sentadilla y dormí peor el jueves."></textarea></div>
+              <div class="field">
+                <label for="checkinFiles">Fotos, vídeos o documentos para Óscar</label>
+                <input id="checkinFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,application/pdf" multiple>
+                <p class="empty-note" style="margin-top:6px">Puedes adjuntar hasta 6 archivos (máx. 25 MB cada uno). Solo tú y Óscar podréis acceder a ellos.</p>
+              </div>
+              <label class="checkline"><input id="checkinPrivacyConsent" type="checkbox"><span>Autorizo compartir estos archivos con Óscar exclusivamente para mi seguimiento deportivo. Entiendo que no serán públicos.</span></label>
               <div style="display:grid;gap:10px">
-                <button class="btn btn-yellow btn-sm" type="button" id="sendCheckinBtn">Preparar y enviar check-in por Instagram</button>
+                <button class="btn btn-yellow btn-sm" type="button" id="sendCheckinBtn">Enviar seguimiento a Óscar</button>
                 <button class="btn btn-ghost btn-sm" type="button" id="exportBtn">Descargar mis datos (JSON)</button>
               </div>
               <div class="privacy-note">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
-                <span>Tus registros se guardan solo en este navegador. Óscar los recibe únicamente cuando tú le envías tu check-in.</span>
+                <span>Tus registros se guardan de forma segura en tu cuenta. Óscar puede revisarlos desde su panel cuando tenga acceso de administrador.</span>
               </div>
             </div>
           </div>
+        <div id="otAdminPanel" class="dash-panel" style="display:none;margin-top:24px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div><span class="eyebrow">Administración</span><h3 style="margin:8px 0">Panel de Óscar</h3></div>
+            <button class="btn btn-ghost btn-sm" type="button" id="otAdminRefresh">Actualizar</button>
+          </div>
+          <p class="empty-note">Solo visible para cuentas con rol administrador. Puedes crear la ficha aunque el cliente todavía no tenga cuenta; vincula su UUID de Supabase cuando se registre.</p>
+          <div class="dash-grid">
+            <div class="dash-stat"><span>Clientes activos</span><b id="otAdminActive">—</b></div>
+            <div class="dash-stat"><span>Clientes totales</span><b id="otAdminTotal">—</b></div>
+            <div class="dash-stat"><span>Check-ins recibidos</span><b id="otAdminCheckins">—</b></div>
+          </div>
+          <h4 style="margin-top:22px">Crear / actualizar ficha de cliente</h4>
+          <div class="field-row">
+            <div class="field"><label for="otAdminUid">UUID del usuario Auth (opcional)</label><input id="otAdminUid" type="text" placeholder="Déjalo vacío si aún no tiene cuenta"></div>
+            <div class="field"><label for="otAdminCode">Código de cliente *</label><input id="otAdminCode" type="text" placeholder="OT-123456"></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="otAdminName">Nombre completo *</label><input id="otAdminName" type="text" placeholder="Nombre del cliente"></div>
+            <div class="field"><label for="otAdminEmail">Email *</label><input id="otAdminEmail" type="email" placeholder="cliente@email.com"></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="otAdminPlan">Plan</label><select id="otAdminPlan"><option value="1">1 mes</option><option value="3" selected>3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option></select></div>
+            <div class="field"><label for="otAdminStart">Inicio del plan</label><input id="otAdminStart" type="date"></div>
+            <div class="field"><label for="otAdminStatus">Estado</label><select id="otAdminStatus"><option value="active">Activo</option><option value="paused">Pausado</option><option value="completed">Finalizado</option></select></div>
+          </div>
+          <button class="btn btn-yellow btn-sm" type="button" id="otAdminSave">Guardar ficha</button>
+          <p id="otAdminMessage" class="form-error" role="status"></p>
+          <h4 style="margin-top:26px">Clientes</h4>
+          <div id="otAdminClients"><p class="empty-note">Cargando clientes…</p></div>
+          <h4 style="margin-top:26px">Avisos internos</h4>
+          <div id="otAdminNotifications"><p class="empty-note">Cargando avisos…</p></div>
+          <h4 style="margin-top:26px">Solicitudes personalizadas a clientes</h4>
+          <p class="empty-note">Escribe libremente qué necesitas. El cliente podrá responder desde su panel y adjuntar fotos, vídeos o documentos de forma privada.</p>
+          <div class="field"><label for="otAdminRequestClient">Cliente</label><select id="otAdminRequestClient"><option value="">Selecciona un cliente</option></select></div>
+          <div id="otAdminRequestClientHelp" class="empty-note" role="status" style="display:none;margin:-6px 0 14px;padding:12px;border:1px solid var(--line);border-radius:10px"></div>
+          <div class="field"><label for="otAdminRequestTitle">Título</label><input id="otAdminRequestTitle" type="text" maxlength="120" placeholder="Ej. Fotografías de seguimiento"></div>
+          <div class="field"><label for="otAdminRequestInstructions">¿Qué necesitas del cliente?</label><textarea id="otAdminRequestInstructions" rows="4" placeholder="Ej. Envíame tres fotografías actuales: una de frente, una de perfil y otra de espalda. Hazlas con buena iluminación, cámara a la altura de la cintura y postura relajada. También puedes adjuntar un vídeo realizando sentadilla."></textarea></div>
+          <div class="field"><label for="otAdminRequestItems">Elementos solicitados (opcional, uno por línea)</label><textarea id="otAdminRequestItems" rows="3" placeholder="Foto de frente\nFoto de perfil\nFoto de espalda\nVídeo de sentadilla"></textarea></div>
+          <div class="field"><label for="otAdminRequestDue">Fecha límite (opcional)</label><input id="otAdminRequestDue" type="date"></div>
+          <button class="btn btn-yellow btn-sm" type="button" id="otAdminRequestSave">Enviar solicitud al cliente</button>
+          <div id="otAdminRequests"><p class="empty-note">No hay solicitudes cargadas.</p></div>
+          <h4 style="margin-top:26px">Últimos check-ins y archivos</h4>
+          <div id="otAdminCheckinList"><p class="empty-note">Cargando check-ins…</p></div>
+        </div>
         </div>
       </div>
     </div>
@@ -578,6 +623,9 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="assets/js/main.js?v=20261214h"></script>
-<script src="assets/js/client-area.js?v=20261214h"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase-config.js?v=20261218a"></script>
+<script src="assets/js/client-area-supabase.js?v=20261218c"></script>
+<script src="assets/js/admin-panel-supabase.js?v=20261218c"></script>
 </body>
 </html>

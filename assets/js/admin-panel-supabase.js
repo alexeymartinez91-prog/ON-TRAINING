@@ -1,0 +1,232 @@
+/* ON TRAINING — panel administrativo. La autorización real se aplica mediante RLS en Supabase. */
+(function () {
+  "use strict";
+  if (!window.supabase || !window.OT_SUPABASE_URL || !window.OT_SUPABASE_KEY) return;
+  var db = window.supabase.createClient(window.OT_SUPABASE_URL, window.OT_SUPABASE_KEY);
+  var panel = document.getElementById("otAdminPanel");
+  if (!panel) return;
+  var currentUser = null;
+  var clientsCache = [];
+  var editingClientId = null;
+
+  function $(id) { return document.getElementById(id); }
+  function msg(text, error) {
+    var el = $("otAdminMessage");
+    if (!el) return;
+    el.textContent = text || "";
+    el.style.color = error ? "#ff7777" : "#b9e6b9";
+  }
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+      return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c];
+    });
+  }
+  function dateValue(v) { return v ? String(v).slice(0, 10) : ""; }
+
+  async function checkAdmin(user) {
+    currentUser = user || null;
+    panel.style.display = "none";
+    if (!user) return;
+    var role = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (role.error || !role.data || role.data.role !== "admin") return;
+    panel.style.display = "block";
+    await refresh();
+  }
+
+  async function refresh() {
+    if (!currentUser) return;
+    msg("Actualizando datos…");
+    var result = await db.from("on_training_client_profiles").select("*").order("created_at", { ascending: false });
+    if (result.error) { msg("No se pudieron cargar los clientes: " + result.error.message, true); return; }
+    clientsCache = result.data || [];
+    $("otAdminTotal").textContent = String(clientsCache.length);
+    $("otAdminActive").textContent = String(clientsCache.filter(function (c) { return c.status === "active"; }).length);
+
+    var notices = await db.from("notifications").select("id,title,body,is_read,created_at")
+      .eq("profile_id", currentUser.id).eq("is_read", false)
+      .order("created_at", { ascending: false }).limit(10);
+    $("otAdminNotifications").innerHTML = notices.data && notices.data.length
+      ? notices.data.map(function (n) {
+          return "<article style='padding:10px 12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><b>" + esc(n.title) + "</b><p style='margin:4px 0;color:var(--muted)'>" + esc(n.body || "") + "</p><small>" + esc(dateValue(n.created_at)) + "</small></article>";
+        }).join("")
+      : "<p class='empty-note'>No tienes avisos pendientes.</p>";
+
+    var checks = await db.from("on_training_weekly_checkins")
+      .select("id,client_user_id,checkin_date,feeling,compliance_percent,notes")
+      .order("checkin_date", { ascending: false }).limit(12);
+    if (checks.error) {
+      $("otAdminCheckins").textContent = "—";
+      $("otAdminCheckinList").innerHTML = "<p class='empty-note'>No se pudieron cargar los check-ins.</p>";
+    } else {
+      var rows = checks.data || [];
+      $("otAdminCheckins").textContent = String(rows.length);
+      var attachmentResults = await Promise.all(rows.map(async function (r) {
+        var found = await db.from("on_training_checkin_files")
+          .select("file_name,mime_type,storage_path").eq("checkin_id", r.id);
+        var links = [];
+        for (var j = 0; j < (found.data || []).length; j++) {
+          var item = found.data[j];
+          var signed = await db.storage.from("client-progress").createSignedUrl(item.storage_path, 3600);
+          if (!signed.error && signed.data && signed.data.signedUrl) {
+            links.push("<a href='" + esc(signed.data.signedUrl) + "' target='_blank' rel='noopener' style='color:var(--yellow);display:inline-block;margin:4px 10px 4px 0'>" + esc(item.file_name) + "</a>");
+          }
+        }
+        return { id: r.id, links: links };
+      }));
+      $("otAdminCheckinList").innerHTML = rows.length ? rows.map(function (r) {
+        var c = clientsCache.find(function (x) { return x.client_user_id === r.client_user_id; });
+        var files = attachmentResults.find(function (x) { return x.id === r.id; });
+        return "<article class='progress-list' style='padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:10px'>" +
+          "<b>" + esc(c ? c.full_name : "Cliente") + "</b> · " + esc(r.checkin_date) +
+          "<p style='margin:5px 0;color:var(--muted)'>" + esc(r.feeling || "Sin valoración") +
+          (r.compliance_percent != null ? " · Cumplimiento " + esc(r.compliance_percent) + "%" : "") +
+          "</p><p style='margin:0'>" + esc(r.notes || "Sin notas") + "</p>" +
+          (files && files.links.length ? "<p style='margin:8px 0 0'><b>Archivos:</b> " + files.links.join("") + "</p>" : "") +
+          "</article>";
+      }).join("") : "<p class='empty-note'>Todavía no hay check-ins.</p>";
+    }
+    var requestSelect = $("otAdminRequestClient");
+    if (requestSelect) {
+      var selectedRequestClient = requestSelect.value;
+      var linkedClients = clientsCache.filter(function (c) { return !!c.client_user_id; });
+      var activeUnlinked = clientsCache.filter(function (c) { return c.status === "active" && !c.client_user_id; });
+      requestSelect.innerHTML = "<option value=''>Selecciona un cliente</option>" + linkedClients.map(function (c) {
+        return "<option value='" + esc(c.client_user_id) + "'>" + esc(c.full_name) + " · " + esc(c.client_code || "") + "</option>";
+      }).join("");
+      if (selectedRequestClient) requestSelect.value = selectedRequestClient;
+      var requestHelp = $("otAdminRequestClientHelp");
+      if (requestHelp) {
+        if (activeUnlinked.length) {
+          requestHelp.innerHTML = "<strong>" + activeUnlinked.length + (activeUnlinked.length === 1 ? " cliente activo" : " clientes activos") + " sin cuenta vinculada.</strong> " +
+            "No " + (activeUnlinked.length === 1 ? "aparece" : "aparecen") + " en el selector porque todavía no " +
+            (activeUnlinked.length === 1 ? "tiene" : "tienen") + " acceso al área de cliente. Cuando el cliente cree su cuenta y se vincule a su ficha, podrás enviarle solicitudes.";
+          requestHelp.style.display = "block";
+        } else if (!linkedClients.length) {
+          requestHelp.textContent = "Todavía no hay clientes con cuenta vinculada. Para enviar una solicitud, primero debe existir una ficha de cliente y estar vinculada a su cuenta de acceso.";
+          requestHelp.style.display = "block";
+        } else {
+          requestHelp.textContent = "Solo aparecen clientes con una cuenta de acceso vinculada. Los clientes sin cuenta todavía no pueden recibir solicitudes.";
+          requestHelp.style.display = "block";
+        }
+      }
+    }
+    var requests = await db.from("on_training_checkin_requests").select("*").order("updated_at", { ascending: false });
+    var requestCards = await Promise.all((requests.data || []).map(async function (r) {
+      var owner = clientsCache.find(function (c) { return c.client_user_id === r.client_user_id; });
+      var responses = await db.from("on_training_request_responses").select("*")
+        .eq("request_id", r.id).order("created_at", { ascending: false });
+      var responseCards = await Promise.all((responses.data || []).map(async function (response) {
+        var filesResult = await db.from("on_training_request_response_files")
+          .select("file_name,storage_path").eq("response_id", response.id);
+        var links = [];
+        for (var k = 0; k < (filesResult.data || []).length; k++) {
+          var file = filesResult.data[k];
+          var signed = await db.storage.from("client-progress").createSignedUrl(file.storage_path, 3600);
+          if (!signed.error && signed.data && signed.data.signedUrl) {
+            links.push("<a href='" + esc(signed.data.signedUrl) + "' target='_blank' rel='noopener' style='color:var(--yellow);display:inline-block;margin:4px 10px 4px 0'>" + esc(file.file_name) + "</a>");
+          }
+        }
+        return "<div style='margin-top:9px;padding:9px;border-left:3px solid var(--yellow);background:rgba(255,255,255,.03)'><small>" + esc(dateValue(response.created_at)) + " · Respuesta del cliente</small>" +
+          (response.message ? "<p style='margin:5px 0'>" + esc(response.message) + "</p>" : "") +
+          (links.length ? "<p style='margin:4px 0'><b>Archivos:</b> " + links.join("") + "</p>" : "<p class='empty-note'>Sin archivos adjuntos.</p>") + "</div>";
+      }));
+      return "<article style='padding:12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><b>" + esc(owner ? owner.full_name : "Cliente") + "</b> · " + esc(r.title) +
+        "<p style='margin:5px 0;color:var(--muted)'>" + esc(r.instructions || "") + "</p><p style='margin:0'>" +
+        esc((r.requested_items || []).join(" · ")) + (r.due_date ? " · Límite: " + esc(dateValue(r.due_date)) : "") + "</p>" +
+        (responseCards.length ? "<div style='margin-top:10px'><b>Respuestas recibidas</b>" + responseCards.join("") + "</div>" : "<p class='empty-note' style='margin-top:8px'>Aún no hay respuestas del cliente.</p>") + "</article>";
+    }));
+    $("otAdminRequests").innerHTML = requestCards.length ? requestCards.join("") : "<p class='empty-note'>Todavía no hay solicitudes personalizadas.</p>";
+
+    $("otAdminClients").innerHTML = clientsCache.length ? clientsCache.map(function (c, i) {
+      return "<article style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)'>" +
+        "<div><b>" + esc(c.full_name) + "</b><p style='margin:4px 0;color:var(--muted);font-size:.88rem'>" +
+        esc(c.email) + " · " + esc(c.client_code) + " · " + esc(c.plan) + " meses · " + esc(c.status) +
+        "</p></div><button class='btn btn-ghost btn-sm' type='button' data-edit-client='" + i + "'>Editar</button></article>";
+    }).join("") : "<p class='empty-note'>No hay clientes todavía. Crea la primera ficha arriba.</p>";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-edit-client]"), function (button) {
+      button.addEventListener("click", function () {
+        var c = clientsCache[Number(button.getAttribute("data-edit-client"))];
+        if (!c) return;
+        editingClientId = c.id || null;
+        $("otAdminUid").value = c.client_user_id || "";
+        $("otAdminCode").value = c.client_code || "";
+        $("otAdminName").value = c.full_name || "";
+        $("otAdminEmail").value = c.email || "";
+        $("otAdminPlan").value = String(c.plan || "3");
+        $("otAdminStart").value = dateValue(c.start_date);
+        $("otAdminStatus").value = c.status || "active";
+        msg("Ficha cargada. Modifica los datos y pulsa Guardar ficha.");
+        $("otAdminUid").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+    msg("Panel actualizado.");
+  }
+
+  async function saveClient() {
+    if (!currentUser) return;
+    msg("");
+    var uid = $("otAdminUid").value.trim();
+    var code = $("otAdminCode").value.trim().toUpperCase();
+    var name = $("otAdminName").value.trim();
+    var email = $("otAdminEmail").value.trim();
+    var plan = $("otAdminPlan").value;
+    if (!code || !name || !email) { msg("Completa código, nombre y email. El UUID es opcional.", true); return; }
+    if (uid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uid)) { msg("El UUID no tiene un formato válido. Déjalo vacío si el cliente aún no tiene cuenta.", true); return; }
+    if (!/^OT-[A-Z0-9-]{4,20}$/.test(code)) { msg("El código debe tener formato OT-XXXXXX.", true); return; }
+    var payload = {
+      client_user_id: uid || null,
+      client_code: code,
+      full_name: name,
+      email: email,
+      plan: plan,
+      start_date: $("otAdminStart").value || new Date().toISOString().slice(0, 10),
+      status: $("otAdminStatus").value
+    };
+    var query = editingClientId
+      ? db.from("on_training_client_profiles").update(payload).eq("id", editingClientId)
+      : db.from("on_training_client_profiles").insert(payload);
+    var result = await query;
+    if (result.error) { msg("No se pudo guardar: " + result.error.message, true); return; }
+    editingClientId = null;
+    $("otAdminUid").value = "";
+    $("otAdminCode").value = "";
+    $("otAdminName").value = "";
+    $("otAdminEmail").value = "";
+    msg("Ficha guardada correctamente." + (uid ? " Cuenta vinculada." : " Podrás vincular la cuenta más adelante."));
+    await refresh();
+  }
+
+  async function saveRequest() {
+    if (!currentUser) return;
+    var clientId = $("otAdminRequestClient").value;
+    var title = $("otAdminRequestTitle").value.trim() || "Seguimiento personalizado";
+    var instructions = $("otAdminRequestInstructions").value.trim();
+    var items = $("otAdminRequestItems").value.split("\\n").map(function (v) { return v.trim(); }).filter(Boolean).slice(0, 12);
+    if (!clientId) { msg("Selecciona un cliente para asignar la solicitud.", true); return; }
+    var result = await db.from("on_training_checkin_requests").upsert({
+      client_user_id: clientId, title: title, instructions: instructions,
+      requested_items: items, due_date: $("otAdminRequestDue").value || null,
+      is_active: true, created_by: currentUser.id, updated_at: new Date().toISOString()
+    }, { onConflict: "client_user_id" });
+    if (result.error) { msg("No se pudo guardar la solicitud: " + result.error.message, true); return; }
+    msg("Solicitud asignada al cliente.");
+    await refresh();
+  }
+
+  $("otAdminRequestSave").addEventListener("click", saveRequest);
+  $("otAdminSave").addEventListener("click", saveClient);
+  $("otAdminRefresh").addEventListener("click", refresh);
+  db.auth.onAuthStateChange(function (_event, session) {
+    window.setTimeout(function () {
+      checkAdmin(session && session.user).catch(function (e) { msg(e.message || "Error al comprobar permisos.", true); });
+    }, 0);
+  });
+  db.auth.getSession().then(function (r) {
+    if (r.data && r.data.session) checkAdmin(r.data.session.user);
+  });
+  window.setInterval(function () {
+    if (currentUser && panel.style.display !== "none") {
+      refresh().catch(function (e) { msg(e.message || "No se pudieron actualizar los avisos.", true); });
+    }
+  }, 45000);
+})();
