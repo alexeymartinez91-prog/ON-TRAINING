@@ -285,6 +285,13 @@
     if (file && (file.type !== "application/pdf" || !/\.pdf$/i.test(file.name))) { msg("Solo se admiten archivos PDF.", true); return; }
     if (file && file.size > 26214400) { msg("El PDF supera el límite de 25 MB.", true); return; }
     if (!file && !editingPlanId) { msg("Selecciona el PDF del plan que vas a asignar.", true); return; }
+    if (!file && editingPlanId) {
+      var currentOwner = await db.from("on_training_assigned_plans").select("client_user_id").eq("id", editingPlanId).maybeSingle();
+      if (currentOwner.error) { msg("No se pudo comprobar el cliente del plan: " + currentOwner.error.message, true); return; }
+      if (currentOwner.data && currentOwner.data.client_user_id !== clientId) {
+        msg("Si cambias el plan a otro cliente, selecciona también el PDF para volver a guardarlo en su espacio privado.", true); return;
+      }
+    }
     var existing = null;
     if (editingPlanId) {
       var old = await db.from("on_training_assigned_plans").select("storage_path,file_name,mime_type,size_bytes").eq("id", editingPlanId).maybeSingle();
