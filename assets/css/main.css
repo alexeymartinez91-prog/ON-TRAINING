@@ -107,8 +107,8 @@ h2 .hl{color:var(--yellow)}
 
 /* ---------- Hero ---------- */
 .hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden}
-.hero-bg{position:absolute;inset:-12% 0;background:url("assets/img/oscar-ben-weider.jpg") center 24%/cover no-repeat;will-change:transform}
-.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,5,.42) 0%,rgba(5,5,5,.30) 34%,rgba(5,5,5,.78) 70%,var(--black) 100%),linear-gradient(90deg,rgba(5,5,5,.88) 0%,rgba(5,5,5,.58) 48%,rgba(5,5,5,.24) 100%)}
+.hero-bg{position:absolute;inset:-12% 0;background:url("https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?q=80&w=1900&auto=format&fit=crop") center 30%/cover no-repeat;will-change:transform}
+.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,5,.55) 0%,rgba(5,5,5,.25) 34%,rgba(5,5,5,.72) 66%,var(--black) 100%),linear-gradient(90deg,rgba(5,5,5,.82) 0%,rgba(5,5,5,.25) 55%,rgba(5,5,5,.05) 100%)}
 .hero-content{position:relative;z-index:2;padding:calc(var(--header-h) + 28px) 0 40px;width:100%}
 .hero-badge{display:inline-flex;align-items:center;gap:9px;background:rgba(0,0,0,.55);border:1px solid rgba(255,212,0,.45);color:var(--yellow);padding:8px 16px;border-radius:999px;font-size:.8rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;backdrop-filter:blur(8px)}
 .hero-badge i{width:8px;height:8px;border-radius:50%;background:var(--yellow);display:inline-block;animation:pulse 2s infinite}
@@ -421,6 +421,3 @@ body.menu-open .sticky-cta{display:none!important}
   html{scroll-behavior:auto}
   .reveal{opacity:1;transform:none}
 }
-
-/* Fondo de portada con la fotografía de competición de Óscar */
-@media(max-width:760px){.hero-bg{background-position:58% 20%;background-attachment:scroll}.hero-bg::after{background:linear-gradient(180deg,rgba(5,5,5,.48) 0%,rgba(5,5,5,.50) 38%,rgba(5,5,5,.84) 76%,var(--black) 100%),linear-gradient(90deg,rgba(5,5,5,.72),rgba(5,5,5,.30))}}
