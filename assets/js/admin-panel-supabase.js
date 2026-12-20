@@ -426,6 +426,20 @@
   $("otPlanCancel").addEventListener("click", resetPlanForm);
   $("otAdminSave").addEventListener("click", saveClient);
   $("otAdminRefresh").addEventListener("click", refresh);
+  $("otAdminLogout").addEventListener("click", async function () {
+    var button = $("otAdminLogout");
+    button.disabled = true;
+    button.textContent = "Cerrando…";
+    var result = await db.auth.signOut();
+    if (result.error) {
+      button.disabled = false;
+      button.textContent = "Cerrar sesión";
+      msg("No se pudo cerrar la sesión: " + result.error.message, true);
+      return;
+    }
+    currentUser = null;
+    panel.style.display = "none";
+  });
   db.auth.onAuthStateChange(function (_event, session) {
     window.setTimeout(function () {
       checkAdmin(session && session.user).catch(function (e) { msg(e.message || "Error al comprobar permisos.", true); });
