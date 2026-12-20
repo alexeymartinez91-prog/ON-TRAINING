@@ -157,7 +157,7 @@
       var owner = clientsCache.find(function (c) { return c.client_user_id === r.client_user_id; });
       var responses = await db.from("on_training_request_responses").select("*")
         .eq("request_id", r.id).order("created_at", { ascending: false });
-      var responseCards = await Promise.all((responses.data || []).map(async function (response) {
+      var responseCards = responses.error ? [] : await Promise.all((responses.data || []).map(async function (response) {
         var filesResult = await db.from("on_training_request_response_files")
           .select("file_name,storage_path").eq("response_id", response.id);
         var links = [];
@@ -170,12 +170,12 @@
         }
         return "<div style='margin-top:9px;padding:9px;border-left:3px solid var(--yellow);background:rgba(255,255,255,.03)'><small>" + esc(dateValue(response.created_at)) + " · Respuesta del cliente</small>" +
           (response.message ? "<p style='margin:5px 0'>" + esc(response.message) + "</p>" : "") +
-          (links.length ? "<p style='margin:4px 0'><b>Archivos:</b> " + links.join("") + "</p>" : "<p class='empty-note'>Sin archivos adjuntos.</p>") + "</div>";
+          (filesResult.error ? "<p class='empty-note'>No se pudieron cargar los archivos: " + esc(filesResult.error.message) + "</p>" : (links.length ? "<p style='margin:4px 0'><b>Archivos:</b> " + links.join("") + "</p>" : "<p class='empty-note'>Sin archivos adjuntos.</p>")) + "</div>";
       }));
       return "<article style='padding:12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>" + esc(owner ? owner.full_name : "Cliente") + "</b><small>" + (r.is_active ? "Pendiente" : "Archivada") + " · " + esc(dateValue(r.created_at)) + "</small></div><b>" + esc(r.title) + "</b>" +
         "<p style='margin:5px 0;color:var(--muted)'>" + esc(r.instructions || "") + "</p><p style='margin:0'>" +
         esc((r.requested_items || []).join(" · ")) + (r.due_date ? " · Límite: " + esc(dateValue(r.due_date)) : "") + "</p>" +
-        (responseCards.length ? "<div style='margin-top:10px'><b>Respuestas recibidas</b>" + responseCards.join("") + "</div>" : "<p class='empty-note' style='margin-top:8px'>Aún no hay respuestas del cliente.</p>") +
+        (responses.error ? "<p class='empty-note' style='margin-top:8px'>No se pudieron cargar las respuestas: " + esc(responses.error.message) + "</p>" : (responseCards.length ? "<div style='margin-top:10px'><b>Respuestas recibidas</b>" + responseCards.join("") + "</div>" : "<p class='empty-note' style='margin-top:8px'>Aún no hay respuestas del cliente.</p>")) +
         (r.is_active ? "<div style='margin-top:10px'><button class='btn btn-ghost btn-sm' type='button' data-archive-request='" + esc(r.id) + "'>Archivar solicitud</button></div>" : "") + "</article>";
     }));
     $("otAdminRequests").innerHTML = requestCards.length ? requestCards.join("") : "<p class='empty-note'>Todavía no hay solicitudes personalizadas.</p>";
