@@ -215,7 +215,7 @@
   }
   function summaryText(d, code) {
     return "Hola Óscar, quiero información sobre la asesoría ON TRAINING.\n" +
-      "Código de cliente: " + code + "\nNombre: " + d.nombre +
+      "Código de solicitud: " + code + "\nNombre: " + d.nombre +
       (d.instagram ? "\nInstagram: " + d.instagram : "") +
       (d.email ? "\nEmail: " + d.email : "") +
       "\nObjetivo: " + d.objetivo + "\nPlan: " + d.plan +
