@@ -104,50 +104,55 @@
     var box = $("#clientRequestedCheckin");
     if (!box || !session) return;
     var result = await supabaseClient.from("on_training_checkin_requests")
-      .select("id,title,instructions,requested_items,due_date")
-      .eq("client_user_id", session.user.id).eq("is_active", true).maybeSingle();
+      .select("id,title,instructions,requested_items,due_date,created_at")
+      .eq("client_user_id", session.user.id).eq("is_active", true)
+      .order("created_at", { ascending: false });
     box.innerHTML = "";
     var heading = document.createElement("b");
     heading.textContent = "Indicaciones de Óscar";
     box.appendChild(heading);
-    if (result.error || !result.data) {
+    if (result.error || !result.data || !result.data.length) {
       var empty = document.createElement("p");
       empty.className = "empty-note";
-      empty.textContent = "No tienes solicitudes adicionales pendientes.";
+      empty.textContent = result.error ? "No se pudieron cargar las indicaciones. Inténtalo más tarde." : "No tienes solicitudes adicionales pendientes.";
       box.appendChild(empty);
       return;
     }
-    var req = result.data;
-    var title = document.createElement("p");
-    title.style.fontWeight = "700";
-    title.textContent = req.title || "Solicitud de Óscar";
-    box.appendChild(title);
-    if (req.instructions) {
-      var instructions = document.createElement("p");
-      instructions.textContent = req.instructions;
-      box.appendChild(instructions);
-    }
-    if (req.requested_items && req.requested_items.length) {
-      var list = document.createElement("ul");
-      req.requested_items.forEach(function (item) {
-        var li = document.createElement("li"); li.textContent = item; list.appendChild(li);
-      });
-      box.appendChild(list);
-    }
-    if (req.due_date) {
-      var due = document.createElement("small");
-      due.style.color = "var(--muted)";
-      due.textContent = "Fecha límite: " + fmtDate(req.due_date);
-      box.appendChild(due);
-    }
-    var form = document.createElement("div");
-    form.style.marginTop = "14px";
-    form.innerHTML = "<div class='field'><label for='requestReplyMessage'>Mensaje para Óscar (opcional)</label><textarea id='requestReplyMessage' rows='3' placeholder='Escribe aquí tu respuesta o cualquier aclaración.'></textarea></div>" +
-      "<div class='field'><label for='requestReplyFiles'>Adjuntar fotos, vídeos o documentos</label><input id='requestReplyFiles' type='file' accept='image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,application/pdf' multiple><p class='empty-note' style='margin-top:6px'>Hasta 6 archivos; máximo 25 MB cada uno. Solo tú y Óscar podréis acceder.</p></div>" +
-      "<label class='checkline'><input id='requestReplyConsent' type='checkbox'><span>Autorizo compartir estos archivos con Óscar exclusivamente para mi seguimiento deportivo.</span></label>" +
-      "<button class='btn btn-yellow btn-sm' id='sendRequestReplyBtn' type='button'>Enviar respuesta a Óscar</button><p class='empty-note' id='requestReplyStatus' role='status'></p>";
-    box.appendChild(form);
-    $("#sendRequestReplyBtn", form).addEventListener("click", function () { submitRequestResponse(req.id, form); });
+    result.data.forEach(function (req) {
+      var card = document.createElement("article");
+      card.style.cssText = "margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px";
+      var title = document.createElement("p");
+      title.style.fontWeight = "700";
+      title.textContent = req.title || "Solicitud de Óscar";
+      card.appendChild(title);
+      if (req.instructions) {
+        var instructions = document.createElement("p");
+        instructions.textContent = req.instructions;
+        card.appendChild(instructions);
+      }
+      if (req.requested_items && req.requested_items.length) {
+        var list = document.createElement("ul");
+        req.requested_items.forEach(function (item) {
+          var li = document.createElement("li"); li.textContent = item; list.appendChild(li);
+        });
+        card.appendChild(list);
+      }
+      if (req.due_date) {
+        var due = document.createElement("small");
+        due.style.color = "var(--muted)";
+        due.textContent = "Fecha límite: " + fmtDate(req.due_date);
+        card.appendChild(due);
+      }
+      var form = document.createElement("div");
+      form.style.marginTop = "14px";
+      form.innerHTML = "<div class='field'><label for='requestReplyMessage'>Mensaje para Óscar (opcional)</label><textarea id='requestReplyMessage' rows='3' placeholder='Escribe aquí tu respuesta o cualquier aclaración.'></textarea></div>" +
+        "<div class='field'><label for='requestReplyFiles'>Adjuntar fotos, vídeos o documentos</label><input id='requestReplyFiles' type='file' accept='image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,application/pdf' multiple><p class='empty-note' style='margin-top:6px'>Hasta 6 archivos; máximo 25 MB cada uno. Solo tú y Óscar podréis acceder.</p></div>" +
+        "<label class='checkline'><input id='requestReplyConsent' type='checkbox'><span>Autorizo compartir estos archivos con Óscar exclusivamente para mi seguimiento deportivo.</span></label>" +
+        "<button class='btn btn-yellow btn-sm' id='sendRequestReplyBtn' type='button'>Enviar respuesta a Óscar</button><p class='empty-note' id='requestReplyStatus' role='status'></p>";
+      card.appendChild(form);
+      box.appendChild(card);
+      $("#sendRequestReplyBtn", form).addEventListener("click", function () { submitRequestResponse(req.id, form); });
+    });
   }
 
   async function submitRequestResponse(requestId, form) {
