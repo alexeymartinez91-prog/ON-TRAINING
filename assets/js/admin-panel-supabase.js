@@ -54,11 +54,13 @@
     var notices = await db.from("notifications").select("id,title,body,is_read,created_at")
       .eq("profile_id", currentUser.id).eq("is_read", false)
       .order("created_at", { ascending: false }).limit(10);
-    $("otAdminNotifications").innerHTML = notices.data && notices.data.length
-      ? notices.data.map(function (n) {
-          return "<article style='padding:10px 12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><b>" + esc(n.title) + "</b><p style='margin:4px 0;color:var(--muted)'>" + esc(n.body || "") + "</p><small>" + esc(dateValue(n.created_at)) + "</small></article>";
-        }).join("")
-      : "<p class='empty-note'>No tienes avisos pendientes.</p>";
+    $("otAdminNotifications").innerHTML = notices.error
+      ? "<p class='empty-note'>No se pudieron cargar los avisos: " + esc(notices.error.message) + "</p>"
+      : notices.data && notices.data.length
+        ? notices.data.map(function (n) {
+            return "<article style='padding:10px 12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><b>" + esc(n.title) + "</b><p style='margin:4px 0;color:var(--muted)'>" + esc(n.body || "") + "</p><small>" + esc(dateValue(n.created_at)) + "</small></article>";
+          }).join("")
+        : "<p class='empty-note'>No tienes avisos pendientes.</p>";
 
     await renderConsultationRequests();
 
@@ -132,7 +134,10 @@
     await renderPlans();
 
     var requests = await db.from("on_training_checkin_requests").select("*").order("updated_at", { ascending: false });
-    var requestCards = await Promise.all((requests.data || []).map(async function (r) {
+    if (requests.error) {
+      $("otAdminRequests").innerHTML = "<p class='empty-note'>No se pudieron cargar las solicitudes: " + esc(requests.error.message) + "</p>";
+    }
+    var requestCards = await Promise.all((requests.error ? [] : (requests.data || [])).map(async function (r) {
       var owner = clientsCache.find(function (c) { return c.client_user_id === r.client_user_id; });
       var responses = await db.from("on_training_request_responses").select("*")
         .eq("request_id", r.id).order("created_at", { ascending: false });
