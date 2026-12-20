@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var $ = function (s, c) { return (c || document).querySelector(s); };
-  var $ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var db = window.supabase && window.OT_SUPABASE_URL && window.OT_SUPABASE_KEY
     ? window.supabase.createClient(window.OT_SUPABASE_URL, window.OT_SUPABASE_KEY) : null;
 
