@@ -176,12 +176,7 @@
       });
     });
 
-    $("otAdminClients").innerHTML = clientsCache.length ? clientsCache.map(function (c, i) {
-      return "<article style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)'>" +
-        "<div><b>" + esc(c.full_name) + "</b><p style='margin:4px 0;color:var(--muted);font-size:.88rem'>" +
-        esc(c.email) + " · " + esc(c.client_code) + " · " + esc(c.plan) + " meses · " + esc(c.status) +
-        "</p></div><button class='btn btn-ghost btn-sm' type='button' data-edit-client='" + i + "'>Editar</button></article>";
-    }).join("") : "<p class='empty-note'>No hay clientes todavía. Crea la primera ficha arriba.</p>";
+    renderClientList();
     Array.prototype.forEach.call(document.querySelectorAll("[data-edit-client]"), function (button) {
       button.addEventListener("click", function () {
         var c = clientsCache[Number(button.getAttribute("data-edit-client"))];
@@ -200,6 +195,30 @@
     });
     msg("Panel actualizado.");
   }
+
+  function renderClientList() {
+    var target = $("otAdminClients");
+    if (!target) return;
+    var search = ($("otAdminClientSearch") && $("otAdminClientSearch").value || "").trim().toLowerCase();
+    var status = $("otAdminClientStatus") ? $("otAdminClientStatus").value : "all";
+    var filtered = clientsCache.filter(function (c) {
+      var haystack = [c.full_name, c.email, c.client_code, c.status, c.plan].join(" ").toLowerCase();
+      return (!search || haystack.indexOf(search) !== -1) && (status === "all" || c.status === status);
+    });
+    target.innerHTML = filtered.length ? filtered.map(function (c) {
+      var index = clientsCache.indexOf(c);
+      var stateLabel = c.status === "active" ? "Activo" : c.status === "paused" ? "Pausado" : c.status === "completed" ? "Finalizado" : (c.status || "Sin estado");
+      return "<article style=\"display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)\">" +
+        "<div><b>" + esc(c.full_name) + "</b><p style=\"margin:4px 0;color:var(--muted);font-size:.88rem\">" +
+        esc(c.email) + " · " + esc(c.client_code) + " · " + esc(c.plan) + " meses · " + esc(stateLabel) +
+        "</p></div><button class=\"btn btn-ghost btn-sm\" type=\"button\" data-edit-client=\"" + index + "\">Editar</button></article>";
+    }).join("") : "<p class=\"empty-note\">" + (clientsCache.length ? "No hay clientes que coincidan con la búsqueda y el filtro." : "No hay clientes todavía. Crea la primera ficha arriba.") + "</p>";
+  }
+
+  var clientSearch = $("otAdminClientSearch");
+  var clientStatus = $("otAdminClientStatus");
+  if (clientSearch) clientSearch.addEventListener("input", renderClientList);
+  if (clientStatus) clientStatus.addEventListener("change", renderClientList);
 
   async function renderConsultationRequests() {
     var target = $("otAdminLeads");
