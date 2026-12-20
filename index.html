@@ -552,6 +552,10 @@
           <button class="btn btn-yellow btn-sm" type="button" id="otAdminSave">Guardar ficha</button>
           <p id="otAdminMessage" class="form-error" role="status"></p>
           <h4 style="margin-top:26px">Clientes</h4>
+          <div class="field-row" style="margin-bottom:10px">
+            <div class="field"><label for="otAdminClientSearch">Buscar cliente</label><input id="otAdminClientSearch" type="search" placeholder="Nombre, email o código OT…"></div>
+            <div class="field"><label for="otAdminClientStatus">Filtrar por estado</label><select id="otAdminClientStatus"><option value="all">Todos los estados</option><option value="active">Activos</option><option value="paused">Pausados</option><option value="completed">Finalizados</option></select></div>
+          </div>
           <div id="otAdminClients"><p class="empty-note">Cargando clientes…</p></div>
           <h4 style="margin-top:26px">Avisos internos</h4>
           <div id="otAdminNotifications"><p class="empty-note">Cargando avisos…</p></div>
