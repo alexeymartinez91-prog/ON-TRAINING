@@ -205,7 +205,7 @@
     heading.textContent = "Mis planes";
     box.appendChild(heading);
     var result = await supabaseClient.from("on_training_assigned_plans")
-      .select("id,plan_type,title,description,content,status,start_date,end_date,updated_at")
+      .select("id,plan_type,title,description,content,status,start_date,end_date,updated_at,storage_path,file_name")
       .eq("client_user_id", session.user.id).eq("status", "active")
       .order("updated_at", { ascending: false });
     if (result.error) {
@@ -234,10 +234,29 @@
         dates.textContent = (p.start_date ? "Desde " + fmtDate(p.start_date) : "") + (p.end_date ? " · Hasta " + fmtDate(p.end_date) : "");
         card.appendChild(dates);
       }
-      var content = document.createElement("pre");
-      content.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;margin:12px 0 0;color:var(--text)";
-      content.textContent = p.content || "Sin contenido adicional.";
-      card.appendChild(content);
+      if (p.storage_path) {
+        var signed = await supabaseClient.storage.from("client-progress").createSignedUrl(p.storage_path, 3600);
+        if (!signed.error && signed.data && signed.data.signedUrl) {
+          var download = document.createElement("a");
+          download.href = signed.data.signedUrl;
+          download.target = "_blank";
+          download.rel = "noopener";
+          download.textContent = "📄 Abrir / descargar PDF · " + (p.file_name || "Documento");
+          download.className = "btn btn-yellow btn-sm";
+          download.style.cssText = "display:inline-block;margin-top:12px";
+          card.appendChild(download);
+        } else {
+          var unavailable = document.createElement("p");
+          unavailable.className = "empty-note";
+          unavailable.textContent = "El documento no está disponible en este momento.";
+          card.appendChild(unavailable);
+        }
+      } else if (p.content) {
+        var content = document.createElement("pre");
+        content.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;margin:12px 0 0;color:var(--text)";
+        content.textContent = p.content;
+        card.appendChild(content);
+      }
       box.appendChild(card);
     });
   }
