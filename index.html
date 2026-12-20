@@ -563,13 +563,13 @@
           </div>
           <div class="field"><label for="otPlanTitle">Nombre del plan *</label><input id="otPlanTitle" type="text" maxlength="140" placeholder="Ej. Rutina hipertrofia — 4 días"></div>
           <div class="field"><label for="otPlanDescription">Descripción / objetivo</label><input id="otPlanDescription" type="text" maxlength="500" placeholder="Ej. Bloque de hipertrofia con énfasis en espalda"></div>
-          <div class="field"><label for="otPlanContent">Contenido del plan *</label><textarea id="otPlanContent" rows="10" placeholder="ENTRENAMIENTO&#10;DÍA 1 — TORSO&#10;Press banca — 3 series x 8-10 reps — 120 s descanso — RIR 2&#10;Remo — 3 x 10-12 — 90 s — RIR 2&#10;&#10;NUTRICIÓN&#10;DESAYUNO: ...&#10;COMIDA: ...&#10;CENA: ..."></textarea><p class="empty-note">Puedes escribir ejercicios, series, repeticiones, descansos, RIR, comidas, cantidades y pautas. Se conservarán los saltos de línea.</p></div>
+          <div class="field"><label for="otPlanPdf">PDF del plan *</label><input id="otPlanPdf" type="file" accept="application/pdf,.pdf"><p class="empty-note">Sube directamente el PDF de entrenamiento o nutrición del cliente. Solo PDF, máximo 25 MB. Al editar, puedes dejarlo vacío para conservar el documento actual o seleccionar otro para sustituirlo.</p></div>
           <div class="field-row">
             <div class="field"><label for="otPlanStart">Fecha de inicio</label><input id="otPlanStart" type="date"></div>
             <div class="field"><label for="otPlanEnd">Fecha de revisión / fin</label><input id="otPlanEnd" type="date"></div>
             <div class="field"><label for="otPlanStatus">Publicación</label><select id="otPlanStatus"><option value="active">Publicado (visible al cliente)</option><option value="draft">Borrador (privado)</option></select></div>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-yellow btn-sm" type="button" id="otPlanSave">Asignar plan</button><button class="btn btn-ghost btn-sm" type="button" id="otPlanCancel">Cancelar edición</button></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-yellow btn-sm" type="button" id="otPlanSave">Asignar PDF</button><button class="btn btn-ghost btn-sm" type="button" id="otPlanCancel">Cancelar edición</button></div>
           <div id="otAdminPlans"><p class="empty-note">Cargando planes…</p></div>
           <h4 style="margin-top:26px">Solicitudes personalizadas a clientes</h4>
           <p class="empty-note">Escribe libremente qué necesitas. El cliente podrá responder desde su panel y adjuntar fotos, vídeos o documentos de forma privada.</p>
