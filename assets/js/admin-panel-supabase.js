@@ -8,6 +8,7 @@
   var currentUser = null;
   var clientsCache = [];
   var editingClientId = null;
+  var editingPlanId = null;
 
   function $(id) { return document.getElementById(id); }
   function msg(text, error) {
@@ -110,6 +111,16 @@
         }
       }
     }
+    var planSelect = $("otPlanClient");
+    if (planSelect) {
+      var selectedPlanClient = planSelect.value;
+      planSelect.innerHTML = "<option value=''>Selecciona un cliente</option>" + clientsCache.filter(function (c) { return !!c.client_user_id; }).map(function (c) {
+        return "<option value='" + esc(c.client_user_id) + "'>" + esc(c.full_name) + " · " + esc(c.client_code || "") + "</option>";
+      }).join("");
+      if (selectedPlanClient) planSelect.value = selectedPlanClient;
+    }
+    await renderPlans();
+
     var requests = await db.from("on_training_checkin_requests").select("*").order("updated_at", { ascending: false });
     var requestCards = await Promise.all((requests.data || []).map(async function (r) {
       var owner = clientsCache.find(function (c) { return c.client_user_id === r.client_user_id; });
@@ -196,6 +207,96 @@
     await refresh();
   }
 
+
+  async function renderPlans() {
+    var target = $("otAdminPlans");
+    if (!target) return;
+    var result = await db.from("on_training_assigned_plans").select("*").order("updated_at", { ascending: false });
+    if (result.error) {
+      target.innerHTML = "<p class='empty-note'>No se pudieron cargar los planes: " + esc(result.error.message) + "</p>";
+      return;
+    }
+    var rows = result.data || [];
+    target.innerHTML = rows.length ? rows.map(function (p, index) {
+      var owner = clientsCache.find(function (c) { return c.client_user_id === p.client_user_id; });
+      var type = p.plan_type === "training" ? "Entrenamiento" : "Nutrición";
+      var status = p.status === "active" ? "Activo" : p.status === "draft" ? "Borrador" : "Archivado";
+      return "<article style='padding:13px;margin:9px 0;border:1px solid var(--line);border-radius:12px'>" +
+        "<div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap'><b>" + esc(p.title) + "</b><small>" + type + " · " + status + "</small></div>" +
+        "<p style='margin:5px 0;color:var(--muted)'>" + esc(owner ? owner.full_name : "Cliente") + (p.start_date ? " · Desde " + esc(dateValue(p.start_date)) : "") + (p.end_date ? " · Hasta " + esc(dateValue(p.end_date)) : "") + "</p>" +
+        (p.description ? "<p style='margin:5px 0'>" + esc(p.description) + "</p>" : "") +
+        "<button class='btn btn-ghost btn-sm' type='button' data-edit-plan='" + index + "'>Editar</button> " +
+        (p.status !== "archived" ? "<button class='btn btn-ghost btn-sm' type='button' data-archive-plan='" + esc(p.id) + "'>Archivar</button>" : "") +
+        "</article>";
+    }).join("") : "<p class='empty-note'>Todavía no hay planes creados.</p>";
+    Array.prototype.forEach.call(target.querySelectorAll("[data-edit-plan]"), function (button) {
+      button.addEventListener("click", function () {
+        var p = rows[Number(button.getAttribute("data-edit-plan"))];
+        if (!p) return;
+        editingPlanId = p.id;
+        $("otPlanClient").value = p.client_user_id;
+        $("otPlanType").value = p.plan_type;
+        $("otPlanTitle").value = p.title || "";
+        $("otPlanDescription").value = p.description || "";
+        $("otPlanContent").value = p.content || "";
+        $("otPlanStatus").value = p.status === "active" ? "active" : "draft";
+        $("otPlanStart").value = dateValue(p.start_date);
+        $("otPlanEnd").value = dateValue(p.end_date);
+        $("otPlanSave").textContent = "Guardar cambios";
+        $("otPlanTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+    Array.prototype.forEach.call(target.querySelectorAll("[data-archive-plan]"), function (button) {
+      button.addEventListener("click", async function () {
+        if (!window.confirm("¿Archivar este plan? El cliente dejará de verlo.")) return;
+        var saved = await db.from("on_training_assigned_plans").update({ status: "archived", updated_at: new Date().toISOString() }).eq("id", button.getAttribute("data-archive-plan"));
+        if (saved.error) { msg("No se pudo archivar: " + saved.error.message, true); return; }
+        await renderPlans();
+      });
+    });
+  }
+
+  function resetPlanForm() {
+    editingPlanId = null;
+    ["otPlanTitle","otPlanDescription","otPlanContent","otPlanStart","otPlanEnd"].forEach(function (id) { $(id).value = ""; });
+    $("otPlanClient").value = "";
+    $("otPlanType").value = "training";
+    $("otPlanStatus").value = "active";
+    $("otPlanSave").textContent = "Asignar plan";
+  }
+
+  async function savePlan() {
+    if (!currentUser) return;
+    var clientId = $("otPlanClient").value;
+    var title = $("otPlanTitle").value.trim();
+    var content = $("otPlanContent").value.trim();
+    if (!clientId) { msg("Selecciona un cliente con cuenta vinculada.", true); return; }
+    if (title.length < 3 || !content) { msg("Escribe un título y el contenido del plan.", true); return; }
+    var payload = {
+      client_user_id: clientId,
+      plan_type: $("otPlanType").value,
+      title: title,
+      description: $("otPlanDescription").value.trim(),
+      content: content,
+      status: $("otPlanStatus").value,
+      start_date: $("otPlanStart").value || null,
+      end_date: $("otPlanEnd").value || null,
+      created_by: currentUser.id,
+      updated_at: new Date().toISOString()
+    };
+    if (payload.start_date && payload.end_date && payload.end_date < payload.start_date) {
+      msg("La fecha final no puede ser anterior a la fecha inicial.", true); return;
+    }
+    var query = editingPlanId
+      ? db.from("on_training_assigned_plans").update(payload).eq("id", editingPlanId)
+      : db.from("on_training_assigned_plans").insert(payload);
+    var result = await query;
+    if (result.error) { msg("No se pudo guardar el plan: " + result.error.message, true); return; }
+    resetPlanForm();
+    msg("Plan guardado correctamente y asignado al cliente.");
+    await renderPlans();
+  }
+
   async function saveRequest() {
     if (!currentUser) return;
     var clientId = $("otAdminRequestClient").value;
@@ -214,6 +315,8 @@
   }
 
   $("otAdminRequestSave").addEventListener("click", saveRequest);
+  $("otPlanSave").addEventListener("click", savePlan);
+  $("otPlanCancel").addEventListener("click", resetPlanForm);
   $("otAdminSave").addEventListener("click", saveClient);
   $("otAdminRefresh").addEventListener("click", refresh);
   db.auth.onAuthStateChange(function (_event, session) {
