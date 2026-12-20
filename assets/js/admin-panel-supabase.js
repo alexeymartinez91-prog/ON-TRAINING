@@ -69,10 +69,20 @@
       .order("checkin_date", { ascending: false }).limit(12);
     if (checks.error) {
       $("otAdminCheckins").textContent = "—";
-      $("otAdminCheckinList").innerHTML = "<p class='empty-note'>No se pudieron cargar los check-ins.</p>";
+      $("otAdminCheckinList").innerHTML = "<p class='empty-note'>No se pudieron cargar los check-ins: " + esc(checks.error.message) + "</p>";
     } else {
       var rows = checks.data || [];
       $("otAdminCheckins").textContent = String(rows.length);
+      var checkinFilter = $("otAdminCheckinClientFilter");
+      if (checkinFilter) {
+        var previousClient = checkinFilter.value;
+        var checkinClients = rows.map(function (r) { return clientsCache.find(function (c) { return c.client_user_id === r.client_user_id; }); })
+          .filter(function (c, i, all) { return !!c && all.indexOf(c) === i; });
+        checkinFilter.innerHTML = "<option value='all'>Todos los clientes</option>" + checkinClients.map(function (c) {
+          return "<option value='" + esc(c.client_user_id) + "'>" + esc(c.full_name) + " · " + esc(c.client_code || "") + "</option>";
+        }).join("");
+        if (previousClient && Array.prototype.some.call(checkinFilter.options, function (o) { return o.value === previousClient; })) checkinFilter.value = previousClient;
+      }
       var attachmentResults = await Promise.all(rows.map(async function (r) {
         var found = await db.from("on_training_checkin_files")
           .select("file_name,mime_type,storage_path").eq("checkin_id", r.id);
@@ -86,17 +96,23 @@
         }
         return { id: r.id, links: links };
       }));
-      $("otAdminCheckinList").innerHTML = rows.length ? rows.map(function (r) {
-        var c = clientsCache.find(function (x) { return x.client_user_id === r.client_user_id; });
-        var files = attachmentResults.find(function (x) { return x.id === r.id; });
-        return "<article class='progress-list' style='padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:10px'>" +
-          "<b>" + esc(c ? c.full_name : "Cliente") + "</b> · " + esc(r.checkin_date) +
-          "<p style='margin:5px 0;color:var(--muted)'>" + esc(r.feeling || "Sin valoración") +
-          (r.compliance_percent != null ? " · Cumplimiento " + esc(r.compliance_percent) + "%" : "") +
-          "</p><p style='margin:0'>" + esc(r.notes || "Sin notas") + "</p>" +
-          (files && files.links.length ? "<p style='margin:8px 0 0'><b>Archivos:</b> " + files.links.join("") + "</p>" : "") +
-          "</article>";
-      }).join("") : "<p class='empty-note'>Todavía no hay check-ins.</p>";
+      function renderCheckinRows() {
+        var selectedClient = checkinFilter ? checkinFilter.value : "all";
+        var visibleRows = rows.filter(function (r) { return selectedClient === "all" || r.client_user_id === selectedClient; });
+        $("otAdminCheckinList").innerHTML = visibleRows.length ? visibleRows.map(function (r) {
+          var c = clientsCache.find(function (x) { return x.client_user_id === r.client_user_id; });
+          var files = attachmentResults.find(function (x) { return x.id === r.id; });
+          return "<article class='progress-list' style='padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:10px'>" +
+            "<b>" + esc(c ? c.full_name : "Cliente") + "</b> · " + esc(r.checkin_date) +
+            "<p style='margin:5px 0;color:var(--muted)'>" + esc(r.feeling || "Sin valoración") +
+            (r.compliance_percent != null ? " · Cumplimiento " + esc(r.compliance_percent) + "%" : "") +
+            "</p><p style='margin:0'>" + esc(r.notes || "Sin notas") + "</p>" +
+            (files && files.links.length ? "<p style='margin:8px 0 0'><b>Archivos:</b> " + files.links.join("") + "</p>" : "") +
+            "</article>";
+        }).join("") : "<p class='empty-note'>" + (rows.length ? "No hay check-ins recientes para este cliente." : "Todavía no hay check-ins.") + "</p>";
+      }
+      if (checkinFilter) checkinFilter.onchange = renderCheckinRows;
+      renderCheckinRows();
     }
     var requestSelect = $("otAdminRequestClient");
     if (requestSelect) {
