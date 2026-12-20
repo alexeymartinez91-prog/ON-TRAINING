@@ -3,6 +3,8 @@
   "use strict";
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+  var db = window.supabase && window.OT_SUPABASE_URL && window.OT_SUPABASE_KEY
+    ? window.supabase.createClient(window.OT_SUPABASE_URL, window.OT_SUPABASE_KEY) : null;
 
   /* ---------- Toast ---------- */
   var toastEl = $("#toast"), toastTimer = null;
@@ -158,7 +160,7 @@
     steps.forEach(function (s) { s.classList.toggle("active", parseInt(s.getAttribute("data-step"), 10) === n); });
     progress.forEach(function (p, i) { p.classList.toggle("done", i < Math.min(n, 3)); });
     prevBtn.style.display = n > 1 && n < 4 ? "" : "none";
-    nextBtn.textContent = n === 3 ? "Preparar mi solicitud" : "Continuar";
+    nextBtn.textContent = n === 3 ? "Enviar solicitud" : "Continuar";
     nav.style.display = n === 4 ? "none" : "flex";
     formError.classList.remove("show");
   }
@@ -170,7 +172,7 @@
     return {
       nombre: val("fNombre"),
       instagram: val("fInstagram"),
-      email: val("fEmail"),
+      email: val("fEmail").toLowerCase(),
       objetivo: window.otChips.objetivo || "",
       plan: planSelect.value,
       nivel: window.otChips.nivel || "",
@@ -194,12 +196,17 @@
     }
     return "";
   }
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+      return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c];
+    });
+  }
   function renderSummary() {
     var d = collect();
     var rows = [["Nombre", d.nombre], ["Instagram", d.instagram || "—"], ["Email", d.email || "—"],
       ["Objetivo", d.objetivo], ["Plan", d.plan], ["Nivel", d.nivel || "—"], ["Material", d.material || "—"]];
-    $("#summaryBox").innerHTML = "<dl>" + rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>" +
-      (d.mensaje ? "<p style='margin:12px 0 0;color:var(--muted)'>“" + d.mensaje + "”</p>" : "");
+    $("#summaryBox").innerHTML = "<dl>" + rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + escapeHtml(r[1]) + "</dd>"; }).join("") + "</dl>" +
+      (d.mensaje ? "<p style='margin:12px 0 0;color:var(--muted)'>“" + escapeHtml(d.mensaje) + "”</p>" : "");
   }
   function makeCode() {
     var s = "";
@@ -208,7 +215,7 @@
   }
   function summaryText(d, code) {
     return "Hola Óscar, quiero información sobre la asesoría ON TRAINING.\n" +
-      "Código de cliente: " + code + "\nNombre: " + d.nombre +
+      "Código de solicitud: " + code + "\nNombre: " + d.nombre +
       (d.instagram ? "\nInstagram: " + d.instagram : "") +
       (d.email ? "\nEmail: " + d.email : "") +
       "\nObjetivo: " + d.objetivo + "\nPlan: " + d.plan +
@@ -226,21 +233,41 @@
   }
   window.otCopy = copyText;
 
-  nextBtn.addEventListener("click", function () {
+  nextBtn.addEventListener("click", async function () {
     var problem = validateStep(current);
     if (problem) { err(problem); return; }
     if (current === 2) renderSummary();
     if (current === 3) {
+      if (!db) { err("No se pudo conectar con el sistema de solicitudes. Inténtalo de nuevo más tarde."); return; }
       var d = collect();
       var code = makeCode();
-      requestData = { data: d, code: code, fecha: new Date().toISOString() };
+      nextBtn.disabled = true;
+      nextBtn.textContent = "Enviando…";
+      formError.classList.remove("show");
       try {
-        localStorage.setItem("ot_request", JSON.stringify(requestData));
-        localStorage.setItem("ot_last_code", code);
-      } catch (e) {}
-      $("#successCode").textContent = code;
-      copyText(summaryText(d, code)).then(function () { window.otToast("Solicitud copiada. Pégala en el chat de Instagram de Óscar."); });
-      showStep(4);
+        var saved = await db.from("consultation_requests").insert({
+          request_code: code,
+          full_name: d.nombre,
+          email: d.email || null,
+          instagram: d.instagram || null,
+          goal: d.objetivo,
+          experience: d.nivel || null,
+          training_material: d.material || null,
+          service_name_snapshot: d.plan,
+          message: d.mensaje || null,
+          privacy_consent: true,
+          status: "new"
+        });
+        if (saved.error) throw saved.error;
+        requestData = { data: d, code: code, fecha: new Date().toISOString() };
+        $("#successCode").textContent = code;
+        showStep(4);
+        window.otToast("Solicitud enviada y guardada correctamente.");
+      } catch (e) {
+        err("No se pudo guardar tu solicitud. Comprueba tu conexión e inténtalo de nuevo. " + (e && e.message ? e.message : ""));
+        nextBtn.disabled = false;
+        nextBtn.textContent = "Reintentar envío";
+      }
       return;
     }
     showStep(current + 1);
@@ -260,12 +287,12 @@
   modalBack.addEventListener("click", function (e) { if (e.target === modalBack) closeModal(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
   $("#privacyBtn").addEventListener("click", function () {
-    openModal("Privacidad", "<p>Esta web no usa cookies de seguimiento ni envía tus datos a ningún servidor propio.</p><ul>" +
-      "<li>El formulario de solicitud guarda tu resumen <b>solo en tu navegador</b> hasta que tú decides enviarlo por Instagram.</li>" +
-      "<li>Tu área de clientes guarda tus registros de progreso <b>únicamente en este dispositivo</b> (almacenamiento local del navegador). Puedes descargarlos o borrarlos cuando quieras.</li>" +
-      "<li>Cuando envías tu solicitud o tu check-in por Instagram, se aplican las condiciones de Instagram/Meta.</li>" +
-      "<li>Óscar usará los datos que le envíes solo para responder a tu solicitud y gestionar tu asesoría.</li></ul>" +
-      "<p>Para ejercer tus derechos sobre los datos que hayas enviado, escribe a Óscar por Instagram en @oscar89_fit.</p>");
+    openModal("Privacidad", "<p>El formulario de solicitud envía los datos a la base de datos de ON TRAINING (Supabase) para que Óscar pueda gestionar y responder tu consulta.</p><ul>" +
+      "<li>Se guardan tu nombre, los datos de contacto que facilites, tu objetivo, el plan que te interesa y la información adicional que escribas.</li>" +
+      "<li>La solicitud solo es visible desde el panel administrativo autorizado de ON TRAINING.</li>" +
+      "<li>Tu área de clientes guarda algunos registros de progreso en este dispositivo, según las funciones que utilices.</li>" +
+      "<li>Enviar una solicitud no te obliga a contratar ningún servicio.</li></ul>" +
+      "<p>Para solicitar acceso, rectificación o eliminación de los datos de tu consulta, contacta con Óscar en @oscar89_fit.</p>");
   });
   $("#legalBtn").addEventListener("click", function () {
     openModal("Aviso legal", "<p>ON TRAINING es la marca de asesoramiento deportivo online de Óscar (@oscar89_fit).</p>" +

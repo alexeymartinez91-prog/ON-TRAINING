@@ -21,56 +21,6 @@
 create extension if not exists pgcrypto;
 
 -- ----------------------------------------------------------------------------
--- 1. Funciones auxiliares
--- ----------------------------------------------------------------------------
-
--- Actualiza automáticamente updated_at en cada UPDATE.
-create or replace function public.set_updated_at()
-returns trigger
-language plpgsql
-as $$
-begin
-  new.updated_at = now();
-  return new;
-end;
-$$;
-
--- is_admin(): ¿el usuario autenticado es administrador?
--- SECURITY DEFINER: lee la tabla profiles con privilegios del propietario de
--- la función, evitando recursión de RLS. El rol NUNCA se acepta desde el
--- frontend: siempre se lee de profiles en el servidor.
-create or replace function public.is_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1
-    from public.profiles p
-    where p.id = auth.uid()
-      and p.role = 'admin'
-      and p.is_active = true
-  );
-$$;
-
--- current_client_id(): id de la fila de clients del usuario autenticado.
--- Devuelve NULL si el usuario no es cliente (p. ej. el administrador).
-create or replace function public.current_client_id()
-returns uuid
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select c.id
-  from public.clients c
-  where c.profile_id = auth.uid()
-  limit 1;
-$$;
-
--- ----------------------------------------------------------------------------
 -- 2. Tablas
 -- Orden de creación según dependencias: profiles → clients → services →
 -- consultation_requests → exercises → training_plans → training_plan_items →
@@ -290,6 +240,59 @@ create table if not exists public.notifications (
 );
 
 -- ----------------------------------------------------------------------------
+
+-- Funciones auxiliares (después de crear las tablas que consultan).
+-- 1. Funciones auxiliares
+-- ----------------------------------------------------------------------------
+
+-- Actualiza automáticamente updated_at en cada UPDATE.
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- is_admin(): ¿el usuario autenticado es administrador?
+-- SECURITY DEFINER: lee la tabla profiles con privilegios del propietario de
+-- la función, evitando recursión de RLS. El rol NUNCA se acepta desde el
+-- frontend: siempre se lee de profiles en el servidor.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.profiles p
+    where p.id = auth.uid()
+      and p.role = 'admin'
+      and p.is_active = true
+  );
+$$;
+
+-- current_client_id(): id de la fila de clients del usuario autenticado.
+-- Devuelve NULL si el usuario no es cliente (p. ej. el administrador).
+create or replace function public.current_client_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select c.id
+  from public.clients c
+  where c.profile_id = auth.uid()
+  limit 1;
+$$;
+
+-- ----------------------------------------------------------------------------
+
 -- 3. Índices
 -- ----------------------------------------------------------------------------
 create index if not exists idx_clients_status on public.clients (status);
