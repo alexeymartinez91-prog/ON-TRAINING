@@ -345,7 +345,7 @@
     var clientId = $("otAdminRequestClient").value;
     var title = $("otAdminRequestTitle").value.trim() || "Seguimiento personalizado";
     var instructions = $("otAdminRequestInstructions").value.trim();
-    var items = $("otAdminRequestItems").value.split("\\n").map(function (v) { return v.trim(); }).filter(Boolean).slice(0, 12);
+    var items = $("otAdminRequestItems").value.split(/\r?\n/).map(function (v) { return v.trim(); }).filter(Boolean).slice(0, 12);
     if (!clientId) { msg("Selecciona un cliente para asignar la solicitud.", true); return; }
     var result = await db.from("on_training_checkin_requests").upsert({
       client_user_id: clientId, title: title, instructions: instructions,
