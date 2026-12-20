@@ -196,6 +196,52 @@
     toast("Respuesta enviada a Óscar" + (files.length ? " con " + files.length + " archivo(s)." : "."));
     await renderRequestedCheckin();
   }
+
+  async function renderAssignedPlans() {
+    var box = $("#clientAssignedPlans");
+    if (!box || !session) return;
+    box.innerHTML = "";
+    var heading = document.createElement("h4");
+    heading.textContent = "Mis planes";
+    box.appendChild(heading);
+    var result = await supabaseClient.from("on_training_assigned_plans")
+      .select("id,plan_type,title,description,content,status,start_date,end_date,updated_at")
+      .eq("client_user_id", session.user.id).eq("status", "active")
+      .order("updated_at", { ascending: false });
+    if (result.error) {
+      var error = document.createElement("p"); error.className = "empty-note";
+      error.textContent = "No se pudieron cargar tus planes. Inténtalo de nuevo más tarde.";
+      box.appendChild(error); return;
+    }
+    var rows = result.data || [];
+    if (!rows.length) {
+      var empty = document.createElement("p"); empty.className = "empty-note";
+      empty.textContent = "Óscar todavía no te ha asignado planes. Cuando los publique, aparecerán aquí.";
+      box.appendChild(empty); return;
+    }
+    rows.forEach(function (p) {
+      var card = document.createElement("article");
+      card.style.cssText = "padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:12px";
+      var title = document.createElement("b");
+      title.textContent = (p.plan_type === "training" ? "ENTRENAMIENTO · " : "NUTRICIÓN · ") + p.title;
+      card.appendChild(title);
+      if (p.description) {
+        var desc = document.createElement("p"); desc.style.color = "var(--muted)";
+        desc.textContent = p.description; card.appendChild(desc);
+      }
+      if (p.start_date || p.end_date) {
+        var dates = document.createElement("small"); dates.style.color = "var(--muted)";
+        dates.textContent = (p.start_date ? "Desde " + fmtDate(p.start_date) : "") + (p.end_date ? " · Hasta " + fmtDate(p.end_date) : "");
+        card.appendChild(dates);
+      }
+      var content = document.createElement("pre");
+      content.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;margin:12px 0 0;color:var(--text)";
+      content.textContent = p.content || "Sin contenido adicional.";
+      card.appendChild(content);
+      box.appendChild(card);
+    });
+  }
+
   async function renderDash() {
     if (!session || !profile) return;
     loginBox.style.display = "none";
@@ -225,6 +271,7 @@
     $("#pFecha").value = todayISO();
     await renderProgress();
     await renderRequestedCheckin();
+    await renderAssignedPlans();
   }
 
   async function login() {
