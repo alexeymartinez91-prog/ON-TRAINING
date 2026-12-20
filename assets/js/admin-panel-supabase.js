@@ -60,6 +60,8 @@
         }).join("")
       : "<p class='empty-note'>No tienes avisos pendientes.</p>";
 
+    await renderConsultationRequests();
+
     var checks = await db.from("on_training_weekly_checkins")
       .select("id,client_user_id,checkin_date,feeling,compliance_percent,notes")
       .order("checkin_date", { ascending: false }).limit(12);
@@ -179,6 +181,60 @@
       });
     });
     msg("Panel actualizado.");
+  }
+
+  async function renderConsultationRequests() {
+    var target = $("otAdminLeads");
+    if (!target) return;
+    var result = await db.from("consultation_requests")
+      .select("id,request_code,full_name,email,instagram,goal,experience,training_material,service_name_snapshot,message,status,created_at")
+      .order("created_at", { ascending: false }).limit(50);
+    if (result.error) {
+      target.innerHTML = "<p class='empty-note'>No se pudieron cargar las solicitudes: " + esc(result.error.message) + "</p>";
+      return;
+    }
+    var rows = result.data || [];
+    var labels = { new: "Nueva", contacted: "Contactado", converted: "Convertido", rejected: "No interesado", archived: "Archivada" };
+    target.innerHTML = rows.length ? rows.map(function (r) {
+      var contact = [];
+      if (r.email) contact.push("<a href='mailto:" + esc(r.email) + "' style='color:var(--yellow)'>" + esc(r.email) + "</a>");
+      if (r.instagram) contact.push(esc(r.instagram));
+      var details = [
+        r.goal ? "<p><b>Objetivo:</b> " + esc(r.goal) + "</p>" : "",
+        r.service_name_snapshot ? "<p><b>Plan:</b> " + esc(r.service_name_snapshot) + "</p>" : "",
+        r.experience ? "<p><b>Nivel:</b> " + esc(r.experience) + "</p>" : "",
+        r.training_material ? "<p><b>Material:</b> " + esc(r.training_material) + "</p>" : "",
+        r.message ? "<p><b>Mensaje:</b> " + esc(r.message) + "</p>" : ""
+      ].join("");
+      return "<article data-lead-card='" + esc(r.id) + "' style='padding:13px;margin:9px 0;border:1px solid var(--line);border-radius:12px'>" +
+        "<div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap'><b>" + esc(r.full_name) + "</b><small>" + esc(r.request_code || "") + " · " + esc(dateValue(r.created_at)) + "</small></div>" +
+        "<p style='margin:6px 0;color:var(--muted)'>" + (contact.length ? contact.join(" · ") : "Sin datos de contacto") + "</p>" +
+        details +
+        "<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px'>" +
+        "<label style='font-size:.85rem' for='leadStatus-" + esc(r.id) + "'>Estado</label>" +
+        "<select id='leadStatus-" + esc(r.id) + "' data-lead-status style='max-width:190px'>" +
+        ["new","contacted","converted","rejected","archived"].map(function (v) {
+          return "<option value='" + v + "'" + (r.status === v ? " selected" : "") + ">" + labels[v] + "</option>";
+        }).join("") + "</select>" +
+        "<button class='btn btn-ghost btn-sm' type='button' data-save-lead='" + esc(r.id) + "'>Guardar estado</button>" +
+        "</div></article>";
+    }).join("") : "<p class='empty-note'>Todavía no has recibido solicitudes desde la web.</p>";
+
+    Array.prototype.forEach.call(target.querySelectorAll("[data-save-lead]"), function (button) {
+      button.addEventListener("click", async function () {
+        var card = button.closest("[data-lead-card]");
+        var id = button.getAttribute("data-save-lead");
+        var status = card && card.querySelector("[data-lead-status]") ? card.querySelector("[data-lead-status]").value : "";
+        if (!status) return;
+        button.disabled = true;
+        var saved = await db.from("consultation_requests")
+          .update({ status: status, updated_at: new Date().toISOString() }).eq("id", id);
+        button.disabled = false;
+        if (saved.error) { msg("No se pudo actualizar el estado: " + saved.error.message, true); return; }
+        msg("Estado de la solicitud actualizado.");
+        await renderConsultationRequests();
+      });
+    });
   }
 
   async function saveClient() {
