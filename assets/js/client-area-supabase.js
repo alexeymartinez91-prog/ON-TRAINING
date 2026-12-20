@@ -219,7 +219,8 @@
       empty.textContent = "Óscar todavía no te ha asignado planes. Cuando los publique, aparecerán aquí.";
       box.appendChild(empty); return;
     }
-    rows.forEach(async function (p) {
+    for (var planIndex = 0; planIndex < rows.length; planIndex++) {
+      var p = rows[planIndex];
       var card = document.createElement("article");
       card.style.cssText = "padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:12px";
       var title = document.createElement("b");
@@ -258,7 +259,7 @@
         card.appendChild(content);
       }
       box.appendChild(card);
-    });
+    }
   }
 
   async function renderDash() {
