@@ -151,12 +151,25 @@
           (response.message ? "<p style='margin:5px 0'>" + esc(response.message) + "</p>" : "") +
           (links.length ? "<p style='margin:4px 0'><b>Archivos:</b> " + links.join("") + "</p>" : "<p class='empty-note'>Sin archivos adjuntos.</p>") + "</div>";
       }));
-      return "<article style='padding:12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><b>" + esc(owner ? owner.full_name : "Cliente") + "</b> · " + esc(r.title) +
+      return "<article style='padding:12px;margin:7px 0;border:1px solid var(--line);border-radius:10px'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>" + esc(owner ? owner.full_name : "Cliente") + "</b><small>" + (r.is_active ? "Pendiente" : "Archivada") + " · " + esc(dateValue(r.created_at)) + "</small></div><b>" + esc(r.title) + "</b>" +
         "<p style='margin:5px 0;color:var(--muted)'>" + esc(r.instructions || "") + "</p><p style='margin:0'>" +
         esc((r.requested_items || []).join(" · ")) + (r.due_date ? " · Límite: " + esc(dateValue(r.due_date)) : "") + "</p>" +
-        (responseCards.length ? "<div style='margin-top:10px'><b>Respuestas recibidas</b>" + responseCards.join("") + "</div>" : "<p class='empty-note' style='margin-top:8px'>Aún no hay respuestas del cliente.</p>") + "</article>";
+        (responseCards.length ? "<div style='margin-top:10px'><b>Respuestas recibidas</b>" + responseCards.join("") + "</div>" : "<p class='empty-note' style='margin-top:8px'>Aún no hay respuestas del cliente.</p>") +
+        (r.is_active ? "<div style='margin-top:10px'><button class='btn btn-ghost btn-sm' type='button' data-archive-request='" + esc(r.id) + "'>Archivar solicitud</button></div>" : "") + "</article>";
     }));
     $("otAdminRequests").innerHTML = requestCards.length ? requestCards.join("") : "<p class='empty-note'>Todavía no hay solicitudes personalizadas.</p>";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-archive-request]"), function (button) {
+      button.addEventListener("click", async function () {
+        if (!currentUser || !window.confirm("¿Archivar esta solicitud? El historial y sus respuestas se conservarán.")) return;
+        button.disabled = true;
+        var saved = await db.from("on_training_checkin_requests")
+          .update({ is_active: false, updated_at: new Date().toISOString() })
+          .eq("id", button.getAttribute("data-archive-request"));
+        if (saved.error) { button.disabled = false; msg("No se pudo archivar: " + saved.error.message, true); return; }
+        msg("Solicitud archivada. El historial se ha conservado.");
+        await refresh();
+      });
+    });
 
     $("otAdminClients").innerHTML = clientsCache.length ? clientsCache.map(function (c, i) {
       return "<article style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)'>" +
@@ -411,11 +424,11 @@
     var instructions = $("otAdminRequestInstructions").value.trim();
     var items = $("otAdminRequestItems").value.split(/\r?\n/).map(function (v) { return v.trim(); }).filter(Boolean).slice(0, 12);
     if (!clientId) { msg("Selecciona un cliente para asignar la solicitud.", true); return; }
-    var result = await db.from("on_training_checkin_requests").upsert({
+    var result = await db.from("on_training_checkin_requests").insert({
       client_user_id: clientId, title: title, instructions: instructions,
       requested_items: items, due_date: $("otAdminRequestDue").value || null,
-      is_active: true, created_by: currentUser.id, updated_at: new Date().toISOString()
-    }, { onConflict: "client_user_id" });
+      is_active: true, created_by: currentUser.id
+    });
     if (result.error) { msg("No se pudo guardar la solicitud: " + result.error.message, true); return; }
     msg("Solicitud asignada al cliente.");
     await refresh();
