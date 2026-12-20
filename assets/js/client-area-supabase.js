@@ -219,7 +219,7 @@
       empty.textContent = "Óscar todavía no te ha asignado planes. Cuando los publique, aparecerán aquí.";
       box.appendChild(empty); return;
     }
-    rows.forEach(function (p) {
+    rows.forEach(async function (p) {
       var card = document.createElement("article");
       card.style.cssText = "padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:12px";
       var title = document.createElement("b");
