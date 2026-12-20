@@ -17,6 +17,14 @@
     el.textContent = text || "";
     el.style.color = error ? "#ff7777" : "#b9e6b9";
   }
+  function planMsg(text, error) {
+    var el = $("otPlanMessage");
+    if (!el) { msg(text, error); return; }
+    el.textContent = text || "";
+    el.style.display = text ? "block" : "none";
+    el.style.color = error ? "#ff7777" : "#b9e6b9";
+    if (text) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
   function esc(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
       return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c];
@@ -280,22 +288,22 @@
     var clientId = $("otPlanClient").value;
     var title = $("otPlanTitle").value.trim();
     var file = $("otPlanPdf").files && $("otPlanPdf").files[0];
-    if (!clientId) { msg("Selecciona un cliente con cuenta vinculada.", true); return; }
-    if (title.length < 3) { msg("Escribe un nombre para el plan (mínimo 3 caracteres).", true); return; }
-    if (file && (file.type !== "application/pdf" || !/\.pdf$/i.test(file.name))) { msg("Solo se admiten archivos PDF.", true); return; }
-    if (file && file.size > 26214400) { msg("El PDF supera el límite de 25 MB.", true); return; }
-    if (!file && !editingPlanId) { msg("Selecciona el PDF del plan que vas a asignar.", true); return; }
+    if (!clientId) { planMsg("Selecciona un cliente con cuenta vinculada.", true); return; }
+    if (title.length < 3) { planMsg("Escribe un nombre para el plan (mínimo 3 caracteres).", true); return; }
+    if (file && (file.type !== "application/pdf" || !/\.pdf$/i.test(file.name))) { planMsg("Solo se admiten archivos PDF.", true); return; }
+    if (file && file.size > 26214400) { planMsg("El PDF supera el límite de 25 MB.", true); return; }
+    if (!file && !editingPlanId) { planMsg("Selecciona el PDF del plan que vas a asignar.", true); return; }
     if (!file && editingPlanId) {
       var currentOwner = await db.from("on_training_assigned_plans").select("client_user_id").eq("id", editingPlanId).maybeSingle();
-      if (currentOwner.error) { msg("No se pudo comprobar el cliente del plan: " + currentOwner.error.message, true); return; }
+      if (currentOwner.error) { planMsg("No se pudo comprobar el cliente del plan: " + currentOwner.error.message, true); return; }
       if (currentOwner.data && currentOwner.data.client_user_id !== clientId) {
-        msg("Si cambias el plan a otro cliente, selecciona también el PDF para volver a guardarlo en su espacio privado.", true); return;
+        planMsg("Si cambias el plan a otro cliente, selecciona también el PDF para volver a guardarlo en su espacio privado.", true); return;
       }
     }
     var existing = null;
     if (editingPlanId) {
       var old = await db.from("on_training_assigned_plans").select("storage_path,file_name,mime_type,size_bytes").eq("id", editingPlanId).maybeSingle();
-      if (old.error) { msg("No se pudo comprobar el plan actual: " + old.error.message, true); return; }
+      if (old.error) { planMsg("No se pudo comprobar el plan actual: " + old.error.message, true); return; }
       existing = old.data;
     }
     var planType = $("otPlanType").value;
@@ -304,7 +312,7 @@
     if (file) {
       path = clientId + "/plans/" + planType + "/" + crypto.randomUUID() + ".pdf";
       var upload = await db.storage.from("client-progress").upload(path, file, { contentType: "application/pdf", upsert: false });
-      if (upload.error) { msg("No se pudo subir el PDF: " + upload.error.message, true); return; }
+      if (upload.error) { planMsg("No se pudo subir el PDF: " + upload.error.message, true); return; }
     }
     var payload = {
       client_user_id: clientId,
@@ -324,7 +332,7 @@
     };
     if (payload.start_date && payload.end_date && payload.end_date < payload.start_date) {
       if (file && path) await db.storage.from("client-progress").remove([path]);
-      msg("La fecha final no puede ser anterior a la fecha inicial.", true); return;
+      planMsg("La fecha final no puede ser anterior a la fecha inicial.", true); return;
     }
     var query = editingPlanId
       ? db.from("on_training_assigned_plans").update(payload).eq("id", editingPlanId)
@@ -332,11 +340,11 @@
     var saved = await query;
     if (saved.error) {
       if (file && path) await db.storage.from("client-progress").remove([path]);
-      msg("No se pudo guardar el plan: " + saved.error.message, true); return;
+      planMsg("No se pudo guardar el plan: " + saved.error.message, true); return;
     }
     if (file && oldPath && oldPath !== path) await db.storage.from("client-progress").remove([oldPath]);
     resetPlanForm();
-    msg("PDF asignado correctamente al cliente.");
+    planMsg("PDF asignado correctamente al cliente.");
     await renderPlans();
   }
 
