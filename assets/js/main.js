@@ -19,7 +19,7 @@
   function onScroll() {
     header.classList.toggle("scrolled", window.scrollY > 24);
     if (heroBg && !reduceMotion && window.scrollY < window.innerHeight * 1.2) {
-      heroBg.style.transform = "translateY(" + window.scrollY * 0.22 + "px)";
+      /* sin parallax: la foto del hero se pinta fija en iOS */
     }
   }
   window.addEventListener("scroll", onScroll, { passive: true });
