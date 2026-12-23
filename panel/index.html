@@ -49,7 +49,7 @@ p{margin:0}
 .auth-card{margin-top:28px;max-width:520px;width:100%}
 .auth-card h2{font-size:1.55rem;font-weight:850}
 .auth-card .sub{color:var(--mut);margin-top:7px;line-height:1.55;font-size:.95rem}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px;margin:22px 0 18px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px;margin:22px 0 18px}
 .tabs button{min-height:42px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-weight:700;font-size:.9rem;padding:6px 4px}
 .tabs button.on{background:var(--yel);color:#000}
 .field{margin-bottom:13px}
@@ -74,14 +74,9 @@ p{margin:0}
 .msg.err{background:rgba(255,82,82,.1);border:1px solid rgba(255,82,82,.45);color:#ffb3b3}
 .msg.ok{background:rgba(61,220,132,.1);border:1px solid rgba(61,220,132,.45);color:#b7f4d2}
 .msg.info{background:var(--yel-dim);border:1px solid rgba(255,212,0,.4);color:#ffe97a}
-.plans-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;max-width:520px}
-.plan-chip{border:1px solid var(--line2);border-radius:999px;padding:8px 13px;font-size:.85rem;color:var(--mut)}
-.plan-chip b{color:var(--txt)}
-.plan-chip.hot{border-color:var(--yel);color:var(--yel)}
 .auth-foot{margin-top:26px;color:var(--dim);font-size:.88rem;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .auth-foot a{color:var(--mut);font-weight:700;text-decoration:none;padding:8px 0}
 .auth-foot a:hover{color:var(--yel)}
-.copybox{background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-sm);padding:13px;font-size:.88rem;line-height:1.6;white-space:pre-wrap;word-break:break-word;margin:12px 0}
 
 /* ---------- App shell ---------- */
 .app{display:none;min-height:100dvh}
@@ -246,7 +241,6 @@ pre.sql{background:#050505;border:1px solid var(--line2);border-radius:12px;padd
       <div class="tabs" role="tablist" aria-label="Acceso">
         <button type="button" id="tab-login" class="on" onclick="authTab('login')">Entrar</button>
         <button type="button" id="tab-register" onclick="authTab('register')">Crear cuenta de Óscar</button>
-        <button type="button" id="tab-lead" onclick="authTab('lead')">Solicitar asesoría</button>
       </div>
 
       <div class="msg" id="authMsg" role="status"></div>
@@ -272,7 +266,7 @@ pre.sql{background:#050505;border:1px solid var(--line2);border-radius:12px;padd
         <div class="field"><label for="rg-code">Código de activación de Óscar</label>
           <input id="rg-code" type="password" required minlength="8" autocomplete="off" placeholder="El código secreto que elegiste al activar la base de datos"></div>
         <button class="btn block" type="submit" id="rg-btn">Crear cuenta de administrador</button>
-        <p class="sub" style="margin-top:12px">Solo sirve para crear la cuenta de administrador de Óscar si aún no existe, y exige su código de activación secreto: sin ese código nadie puede reclamar la cuenta. Recibirás un email para confirmarla y, en cuanto la cuenta de administrador exista, el registro se cierra.</p>
+        <p class="sub" style="margin-top:12px">Crea tu cuenta de administrador. Recibirás un email para confirmar tu cuenta antes de entrar. Necesitas tu código de activación secreto: sin ese código nadie puede reclamar tu cuenta, y en cuanto tu cuenta de administrador exista, el registro se cierra.</p>
       </form>
 
       <!-- Recuperar -->
@@ -290,68 +284,8 @@ pre.sql{background:#050505;border:1px solid var(--line2);border-radius:12px;padd
         <button class="btn block" type="submit" id="np-btn">Guardar nueva contraseña</button>
       </form>
 
-      <!-- Solicitud de asesoría -->
-      <form id="form-lead" hidden>
-        <div class="grid2">
-          <div class="field"><label for="ld-name">Nombre y apellidos *</label>
-            <input id="ld-name" type="text" required autocomplete="name"></div>
-          <div class="field"><label for="ld-age">Edad</label>
-            <input id="ld-age" type="number" min="14" max="99" inputmode="numeric"></div>
-        </div>
-        <div class="grid2">
-          <div class="field"><label for="ld-email">Email *</label>
-            <input id="ld-email" type="email" required autocomplete="email"></div>
-          <div class="field"><label for="ld-phone">Teléfono</label>
-            <input id="ld-phone" type="tel" autocomplete="tel" placeholder="+34 600 000 000"></div>
-        </div>
-        <div class="grid2">
-          <div class="field"><label for="ld-goal">Objetivo físico *</label>
-            <select id="ld-goal" required>
-              <option value="">Elige tu objetivo</option>
-              <option>Ganar masa muscular</option>
-              <option>Perder grasa</option>
-              <option>Recomposición corporal</option>
-              <option>Mejorar rendimiento</option>
-              <option>Mejorar condición física</option>
-            </select></div>
-          <div class="field"><label for="ld-level">Nivel de experiencia</label>
-            <select id="ld-level">
-              <option value="">Elige tu nivel</option>
-              <option>Principiante</option><option>Intermedio</option><option>Avanzado</option>
-            </select></div>
-        </div>
-        <div class="grid2">
-          <div class="field"><label for="ld-plan">Plan que te interesa</label>
-            <select id="ld-plan">
-              <option value="">Aún no lo sé</option>
-              <option>1 mes — 70 €</option>
-              <option>3 meses — 180 €</option>
-              <option>6 meses — 350 €</option>
-              <option>12 meses — 500 €</option>
-            </select></div>
-          <div class="field"><label for="ld-type">Tipo de entrenamiento</label>
-            <select id="ld-type">
-              <option value="">Elige una opción</option>
-              <option>Gimnasio</option><option>En casa</option><option>Mixto</option><option>Al aire libre</option>
-            </select></div>
-        </div>
-        <div class="field"><label for="ld-avail">Disponibilidad (días y horario)</label>
-          <input id="ld-avail" type="text" placeholder="Ej.: 4 días/semana, tardes"></div>
-        <div class="field"><label for="ld-equip">Equipamiento disponible</label>
-          <input id="ld-equip" type="text" placeholder="Ej.: gimnasio completo / mancuernas en casa"></div>
-        <div class="field"><label for="ld-msg">Información adicional</label>
-          <textarea id="ld-msg" placeholder="Lesiones, experiencia previa, lo que quieras que Óscar sepa…"></textarea></div>
-        <button class="btn block" type="submit" id="ld-btn">Enviar mi solicitud a Óscar</button>
-        <div id="lead-result"></div>
-      </form>
     </div>
 
-    <div class="plans-row" aria-label="Planes de asesoría">
-      <span class="plan-chip"><b>70 €</b> / 1 mes</span>
-      <span class="plan-chip"><b>180 €</b> / 3 meses</span>
-      <span class="plan-chip"><b>350 €</b> / 6 meses</span>
-      <span class="plan-chip hot"><b>500 €</b> / 12 meses</span>
-    </div>
 
     <div class="auth-foot">
       <a href="https://alexeymartinez91-prog.github.io/ON-TRAINING/">← Web de ON TRAINING</a>
@@ -521,12 +455,11 @@ function authTab(tab){
     tab = "login";
     setTimeout(() => authMsg("El registro está cerrado: la cuenta de administrador de Óscar ya existe y solo él puede entrar a este panel.", "info"), 0);
   }
-  ["login","register","lead"].forEach(t => $("tab-" + t).classList.toggle("on", t === tab));
-  ["login","register","recover","newpass","lead"].forEach(t => $("form-" + t).hidden = t !== tab);
+  ["login","register"].forEach(t => $("tab-" + t).classList.toggle("on", t === tab));
+  ["login","register","recover","newpass"].forEach(t => $("form-" + t).hidden = t !== tab);
   const titles = {
     login:["Acceso privado","Solo Óscar, como administrador, puede entrar a este panel."],
-    register:["Crear cuenta de Óscar","Solo para crear la cuenta de administrador si aún no existe. Después, el registro se cierra."],
-    lead:["Solicita tu asesoría 1:1","Cuéntale a Óscar tu objetivo. Recibirás tu código de cliente OT al enviarla."],
+    register:["Crear cuenta de Óscar","Crea tu cuenta de administrador. Recibirás un email para confirmar tu cuenta antes de entrar."],
     recover:["Recupera tu contraseña","Te enviamos un enlace seguro a tu email para crear una nueva."],
     newpass:["Nueva contraseña","Escribe tu nueva contraseña para terminar."]
   };
@@ -544,7 +477,7 @@ async function checkAdminExists(){
     S.adminExists = Boolean(data);
     if (S.adminExists) {
       $("tab-register").hidden = true;
-      document.querySelector(".tabs").style.gridTemplateColumns = "1fr 1.25fr";
+      document.querySelector(".tabs").style.gridTemplateColumns = "1fr";
       if (!$("form-register").hidden) authTab("login");
     }
   } catch(e){}
@@ -600,50 +533,6 @@ async function signOut(){
   authTab("login");
 }
 
-/* Solicitud pública de asesoría */
-$("form-lead").addEventListener("submit", async e => {
-  e.preventDefault();
-  const lead = {
-    full_name: val("ld-name"), email: val("ld-email").toLowerCase(), phone: val("ld-phone") || null,
-    age: numOrNull(val("ld-age")), goal: val("ld-goal"), level: val("ld-level") || null,
-    availability: val("ld-avail") || null, training_type: val("ld-type") || null,
-    equipment: val("ld-equip") || null,
-    message: [val("ld-plan") ? "Plan que le interesa: " + val("ld-plan") : "", val("ld-msg")].filter(Boolean).join("\n") || null
-  };
-  const btn = $("ld-btn"); btn.disabled = true; btn.textContent = "Enviando…";
-  let code = otCode(), saved = false, duplicate = false;
-  if (sb) {
-    for (let i = 0; i < 5 && !saved; i++) {
-      const { error } = await sb.from("leads").insert(Object.assign({ot_code: code}, lead));
-      if (!error) saved = true;
-      else if (/leads_email|duplicate/i.test(error.message) && /email/i.test(error.message)) { duplicate = true; break; }
-      else if (/duplicate|23505/i.test(error.message)) code = otCode();
-      else break;
-    }
-  }
-  btn.disabled = false; btn.textContent = "Enviar mi solicitud a Óscar";
-  if (duplicate) return authMsg("Ya hay una solicitud con ese email. Óscar la tiene en su panel; si necesitas cambiar algo, escríbele por Instagram @oscar89_fit.", "info");
-  const summary = "SOLICITUD ON TRAINING · " + code + "\nNombre: " + lead.full_name +
-    (lead.age ? "\nEdad: " + lead.age : "") + "\nEmail: " + lead.email +
-    (lead.phone ? "\nTeléfono: " + lead.phone : "") + "\nObjetivo: " + lead.goal +
-    (lead.level ? "\nNivel: " + lead.level : "") +
-    (val("ld-plan") ? "\nPlan: " + val("ld-plan") : "") +
-    (lead.availability ? "\nDisponibilidad: " + lead.availability : "") +
-    (lead.training_type ? "\nEntrenamiento: " + lead.training_type : "") +
-    (lead.equipment ? "\nEquipamiento: " + lead.equipment : "") +
-    (val("ld-msg") ? "\nInfo: " + val("ld-msg") : "");
-  $("lead-result").innerHTML =
-    '<div class="msg show ' + (saved ? "ok" : "info") + '">' +
-    (saved
-      ? "Solicitud enviada. Tu código de cliente es <b>" + code + "</b>. Óscar la verá en su panel y te contactará."
-      : "Tu código de cliente es <b>" + code + "</b>. Para que Óscar reciba tu solicitud ahora mismo, cópiala y envíasela por Instagram.") +
-    '</div><div class="copybox" id="leadSummary">' + esc(summary) + "</div>" +
-    '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-    '<button type="button" class="btn dark sm" onclick="copyText(\'leadSummary\')">Copiar mi solicitud</button>' +
-    '<a class="btn ghost sm" href="https://www.instagram.com/oscar89_fit/" target="_blank" rel="noopener">Enviar a @oscar89_fit</a></div>';
-  $("lead-result").scrollIntoView({behavior:"smooth", block:"nearest"});
-  if (saved) e.target.reset();
-});
 async function copyText(id){
   const el = $(id); const text = el ? el.textContent : "";
   try { await navigator.clipboard.writeText(text); toast("Copiado. Pégalo donde quieras."); }
@@ -662,7 +551,7 @@ async function blockNonAdmin(){
   $("appView").classList.remove("on");
   $("authView").style.display = "";
   authTab("login");
-  authMsg("Este acceso es privado y solo para Óscar. Tu cuenta no tiene permiso de administrador, así que se ha cerrado la sesión. Si eres Óscar y acabas de registrarte, comprueba que el código de activación sea exactamente el que elegiste al activar la base de datos. Si eres cliente, no necesitas ninguna cuenta: puedes solicitar tu asesoría en la pestaña «Solicitar asesoría» o escribir a @oscar89_fit.", "err");
+  authMsg("Este acceso es privado y solo para Óscar, como administrador. La sesión se ha cerrado porque esta cuenta no tiene permiso de administrador. Si acabas de registrarte, comprueba que el código de activación sea exactamente el que elegiste al activar la base de datos.", "err");
 }
 async function enterApp(){
   if (!sb || !S.session) return;
@@ -815,7 +704,7 @@ function readClientFields(){
 function clientForm(existing){
   openModal("<h3>" + (existing ? "Editar cliente" : "Nuevo cliente") + "</h3>" +
     '<p class="hint">' + (existing ? "Actualiza los datos de la ficha." :
-      "Se generará su código OT único. La ficha es solo para ti: los clientes no tienen cuenta ni entran al panel.") + "</p>" +
+      "Se generará su código OT único. La ficha es solo para ti.") + "</p>" +
     '<form id="clientFormEl">' + clientFields(existing) +
     '<div class="modal-actions"><button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>' +
     '<button class="btn" type="submit">' + (existing ? "Guardar cambios" : "Crear cliente") + "</button></div></form>");
@@ -1336,8 +1225,8 @@ async function announceForm(clientId){
   }
   openModal("<h3>Nuevo aviso</h3><p class=\"hint\">Aviso interno de tu panel: general o asociado a un cliente concreto. Solo lo ves tú.</p>" +
     '<form id="annFormEl"><div class="field"><label>Destino</label><select id="an-dest" onchange="document.getElementById(\'an-client-wrap\').hidden=this.value!==\'individual\'">' +
-    '<option value="general"' + (clientId ? "" : " selected") + '>Todos mis clientes</option>' +
-    '<option value="individual"' + (clientId ? " selected" : "") + ">Un cliente concreto</option></select></div>" +
+    '<option value="general"' + (clientId ? "" : " selected") + '>General</option>' +
+    '<option value="individual"' + (clientId ? " selected" : "") + ">Asociado a un cliente</option></select></div>" +
     '<div class="field" id="an-client-wrap"' + (clientId ? "" : " hidden") + '><label>Cliente</label><select id="an-client">' +
     (clients || []).map(c => '<option value="' + c.id + '"' + (c.id === clientId ? " selected" : "") + ">" + esc(c.full_name) + " (" + esc(c.ot_code) + ")</option>").join("") +
     "</select></div>" +
@@ -1450,7 +1339,7 @@ async function viewSettings(){
     "<li>Abre <b>SQL Editor</b>, pega el SQL de abajo, sustituye <b>ESCRIBE-AQUI-TU-CODIGO-SECRETO</b> por un código secreto que solo sepas tú (mínimo 8 caracteres) y pulsa <b>Run</b>: crea todas las tablas, la seguridad de acceso solo para el administrador y tus 4 precios. Sin ese código nadie podrá reclamar tu cuenta de administrador.</li>" +
     "<li>En <b>Authentication → Providers</b> deja activado Email. En <b>URL Configuration</b> pon la dirección de este panel.</li>" +
     "<li>Pasa la <b>URL del proyecto</b> y la <b>clave pública (anon/publishable)</b> para pegarlas en la configuración de esta página junto a la dirección pública del panel. La clave secreta nunca se comparte ni va en la web.</li>" +
-    "<li>Regístrate en este panel con tu email y tu código de activación: quedas como <b>administrador único</b> y el registro se cierra. Los clientes no tienen cuenta ni entran al panel: solo pueden enviar la solicitud pública de asesoría.</li>" +
+    "<li>Regístrate en este panel con tu email y tu código de activación: quedas como <b>administrador único</b> y el registro se cierra. Las solicitudes de asesoría te llegarán desde el formulario público de tu web.</li>" +
     "<li>Con tu cuenta de administrador creada, en <b>Authentication</b> desactiva <b>«Allow new users to sign up»</b> para cerrar el registro también en Supabase.</li></ol>" +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">' +
     '<button class="btn dark sm" onclick="copyText(\'schemaSql\')">Copiar el SQL completo</button>' +
@@ -1549,8 +1438,8 @@ function downloadSql(){
 -- Pégalo entero en Supabase → SQL Editor → Run.
 -- Crea tablas, seguridad de acceso SOLO para el administrador (RLS),
 -- el primer administrador automático, tus 4 precios y el almacenamiento
--- privado de documentos y fotos. Los clientes no tienen cuenta ni
--- acceso a ningún dato: solo pueden enviar la solicitud pública.
+-- privado de documentos y fotos. Solo el administrador accede
+-- a los datos; las solicitudes llegan desde el formulario público de la web.
 -- Es seguro ejecutarlo dos veces.
 -- ============================================================
 
@@ -1818,8 +1707,8 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Los clientes no tienen cuenta: se retiran los antiguos vínculos
--- ficha-cuenta si este SQL se ejecuta sobre un esquema anterior.
+-- Se retiran los antiguos vínculos ficha-cuenta si este SQL se
+-- ejecuta sobre un esquema anterior.
 drop trigger if exists clients_link_profile on public.clients;
 drop trigger if exists clients_sync_profile on public.clients;
 drop function if exists public.link_client_profile();
@@ -1953,7 +1842,7 @@ create policy settings_admin on public.app_settings for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
 -- Planes, documentos, check-ins, mediciones, fotos, dudas y avisos:
--- solo el administrador. Ninguna cuenta de cliente accede a nada.
+-- solo el administrador.
 do $$
 declare t text;
 begin
